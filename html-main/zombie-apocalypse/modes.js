@@ -190,7 +190,9 @@ function makeBench(){const g=new THREE.Group(),wood=new THREE.MeshLambertMateria
 function placeBench(){if(benchG)return;const sp=SPAWN[0],others_=(ZA.uses||[]).map(u=>typeof u.pos==='function'?u.pos():u.pos).filter(Boolean);
  const free=(x,z)=>{for(let dx=-1.2;dx<=1.2;dx+=.6)for(let dz=-1.2;dz<=1.2;dz+=.6){const k=cell(x+dx,z+dz);if(k<0||H[k]>.3)return false}return !others_.some(p=>Math.hypot(p.x-x,p.z-z)<3.5)};
  let p=null;for(let r=4;r<12&&!p;r+=1.5)for(let a=0;a<16&&!p;a++){const an=a/16*6.28,x=sp.x+Math.cos(an)*r,z=sp.z+Math.sin(an)*r;if(free(x,z)&&(!M||M.zoneAt(x,z)===0))p=new V3(x,hAt(x,z),z)}
- if(!p)p=new V3(sp.x+3,hAt(sp.x+3,sp.z),sp.z);benchPos=p;benchG=makeBench();benchG.position.copy(p);benchG.rotation.y=Math.atan2(sp.x-p.x,sp.z-p.z);scene.add(benchG);
+ // Studio Map creator: the maker places the Workbench; without one there is none (never floating out in the void)
+ const CB=M&&M.id==='custom';if(CB){if(!M.benchSpot)return;const b=M.benchSpot;p=new V3(b[0],hAt(b[0],b[1]),b[1])}
+ if(!p)p=new V3(sp.x+3,hAt(sp.x+3,sp.z),sp.z);benchPos=p;benchG=makeBench();benchG.position.copy(p);benchG.rotation.y=CB?M.benchSpot[2]:Math.atan2(sp.x-p.x,sp.z-p.z);scene.add(benchG);
  (ZA.markers=ZA.markers||[]).push({id:'bench',pos:p,color:'#7fd0ff',shape:'square'});
  ZA.addUse({id:'bench',pos:p,r:2.6,label:()=>'Press <b>E</b> to use the Workbench',use:()=>pOpen()?closePanel():openPanel()})}
 

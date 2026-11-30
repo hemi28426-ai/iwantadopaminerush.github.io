@@ -9,7 +9,7 @@ if(!GUNS.trap)GUNS.trap={n:'Trap',pen:1,rew:0};
 const pts=(n,why,pos)=>{if(ZA.addPts)ZA.addPts(n,why,pos);else me.money=Math.min(MAX$,me.money+n)};
 const near=(p,r)=>Math.hypot(p.x-me.pos.x,p.z-me.pos.z)<r;
 // ---------- shared spots ----------
-const spot=(a,zone)=>{const v=new V3(a[0],0,a[1]);v.yaw=a[2];if(a[3])v.perk=a[3];v.pos=v;v.zone=zone!=null?zone:M.zoneAt(a[0],a[1]);return v};
+const spot=(a,zone)=>{const v=new V3(a[0],0,a[1]);v.yaw=a[2];if(a[3])v.perk=a[3];if(M.id==="custom")v.ry=a[2];v.pos=v;v.zone=zone!=null?zone:M.zoneAt(a[0],a[1]);return v};
 ZA.boxSpots=M.boxSpots.map(a=>spot(a));ZA.perkSpots=M.perkSpots.map(a=>spot(a));ZA.forgeSpot=spot(M.forgeSpot);
 ZA.lampSpots=M.lampHeads||[];
 const zoneOpen=M.zones.map((z,i)=>i===0);

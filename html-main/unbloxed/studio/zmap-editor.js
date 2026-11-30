@@ -12,11 +12,11 @@ const PERKS=[['','Any (game picks)',0,'+'],['gut','Iron Gut',2500,'G'],['quick',
 const TOOLS=[
  ['select','Select','#ddd'],['floor','Floor','#7d7f7a'],['wall','Wall','#a0604a'],['door','Door + price','#d0902c'],['pdoor','Power door','#3a8ad0'],
  ['bar','Barricade','#c05050'],['zs','Zombie spawner','#7a2a8a'],['spawn','Player spawn','#40d070'],['box','Mystery Box','#9a5ad0'],['perk','Perk machine','#e05aa8'],
- ['gun','Wall-buy gun','#d8b070'],['power','Power switch','#f0d040'],['forge','Weapon forge','#e07030'],['lamp','Lamp post','#fff2a0'],['exit','Ending block','#40ff70'],['paint','Paint','#e94e9a'],['erase','Eraser','#666']];
-const HINT={exit:'Optional. Reaching it wins the game. Pick the wave it opens on after placing it.',paint:'Drag over walls or floors to paint them. Pick a color or add a photo: photos are shrunk to a small texture so maps stay light.',bar:'Click a wall. Zombies tear the boards off and climb in; players repair them for points.',zs:'Zombies rise out of the ground here once its area is open.',spawn:'Where players start. Only one.',box:'Add a few: the box moves between them.',perk:'Each one gets a different perk. Missing ones go in the start room.',power:'Turns on power doors. Place it next to a wall.',forge:'Upgrade station for guns. Only one.',lamp:'A street lamp. Blocks its square.',select:'Click a door or gun to change its price.',erase:'Drag over anything to remove it.'};
-const ONE={spawn:1,power:1,forge:1};
-const OBJCOL={door:'#d0902c',bar:'#c05050',zs:'#7a2a8a',spawn:'#40d070',box:'#9a5ad0',perk:'#e05aa8',gun:'#d8b070',power:'#f0d040',forge:'#e07030',lamp:'#fff2a0',exit:'#40ff70'};
-const OBJNAME={door:'Door',bar:'Barricade',zs:'Zombie spawner',spawn:'Player spawn',box:'Mystery Box',perk:'Perk machine',gun:'Wall-buy gun',power:'Power switch',forge:'Weapon forge',lamp:'Lamp post',exit:'Ending block'};
+ ['gun','Wall-buy gun','#d8b070'],['power','Power switch','#f0d040'],['forge','Weapon forge','#e07030'],['lamp','Lamp post','#fff2a0'],['bench','Workbench','#7fd0ff'],['exit','Ending block','#40ff70'],['paint','Paint','#e94e9a'],['erase','Eraser','#666']];
+const HINT={bench:'Crafting Workbench (2 blocks). Without one the map has no Workbench.',exit:'Optional. Reaching it wins the game. Pick the wave it opens on after placing it.',paint:'Drag over walls or floors to paint them. Pick a color or add a photo: photos are shrunk to a small texture so maps stay light.',bar:'Click a wall. Zombies tear the boards off and climb in; players repair them for points.',zs:'Zombies rise out of the ground here once its area is open.',spawn:'Where players start. Only one.',box:'Add a few: the box moves between them.',perk:'Each one gets a different perk. Missing ones go in the start room.',power:'Turns on power doors. Place it next to a wall.',forge:'Upgrade station for guns. Only one.',lamp:'A street lamp. Blocks its square.',select:'Click a door or gun to change its price.',erase:'Drag over anything to remove it.'};
+const ONE={spawn:1,power:1,forge:1,bench:1};
+const OBJCOL={door:'#d0902c',bar:'#c05050',zs:'#7a2a8a',spawn:'#40d070',box:'#9a5ad0',perk:'#e05aa8',gun:'#d8b070',power:'#f0d040',forge:'#e07030',lamp:'#fff2a0',exit:'#40ff70',bench:'#7fd0ff'};
+const OBJNAME={door:'Door',bar:'Barricade',zs:'Zombie spawner',spawn:'Player spawn',box:'Mystery Box',perk:'Perk machine',gun:'Wall-buy gun',power:'Power switch',forge:'Weapon forge',lamp:'Lamp post',exit:'Ending block',bench:'Workbench'};
 let p=new Uint8Array(W*H),pal=[],brush=0,brushCol='#c03030',g=new Uint8Array(W*H),o=[],name='My map',tool='floor',floorT=1,wallT=10,wallBox=true,doorCost=1000,gunId='machpist',perkId='',sel=null;
 let undo=[],redo=[],root,cv,cx,view={cs:8,px:0,py:0},drag=null,hover=null,dirty=true,panel,checkEl,open=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -36,7 +36,12 @@ function starter(){g=new Uint8Array(W*H);p=new Uint8Array(W*H);pal=[];brush=0;o=
  rect(44,44,56,56,13);rect(45,45,55,55,1);
  o.push({t:'spawn',x:50,z:50},{t:'bar',x0:49,z0:44,x1:50,z1:44},{t:'bar',x0:56,z0:50,x1:56,z1:51},{t:'gun',x:45,z:48,g:'machpist',cost:500},{t:'box',x:54,z:55})}
 // ---------- object helpers ----------
-const objCells=b=>{if(b.x0==null)return[[b.x,b.z]];const r=[];for(let i=Math.min(b.x0,b.x1);i<=Math.max(b.x0,b.x1);i++)for(let j=Math.min(b.z0,b.z1);j<=Math.max(b.z0,b.z1);j++)r.push([i,j]);return r};
+// big objects (forge, Mystery Box, wall-buy chalk) take 2 cells along their wall: ax = 'x' or 'z'
+const BIG={forge:1,box:1,gun:1,bench:1};
+function place2(t,i,j){if(!BIG[t])return{x:i,z:j,cells:[[i,j]]};const ax=isWall(at(i,j-1))||isWall(at(i,j+1))?'x':isWall(at(i-1,j))||isWall(at(i+1,j))?'z':'x';
+ const ok=(a,b)=>a>=0&&b>=0&&a<W&&b<H&&!isWall(at(a,b));let x=i,z=j;if(ax==='x'){if(!ok(i+1,j)&&ok(i-1,j))x=i-1}else{if(!ok(i,j+1)&&ok(i,j-1))z=j-1}
+ return{x,z,ax,cells:ax==='x'?[[x,z],[x+1,z]]:[[x,z],[x,z+1]]}}
+const objCells=b=>{if(b.x0==null)return b.ax?(b.ax==='x'?[[b.x,b.z],[b.x+1,b.z]]:[[b.x,b.z],[b.x,b.z+1]]):[[b.x,b.z]];const r=[];for(let i=Math.min(b.x0,b.x1);i<=Math.max(b.x0,b.x1);i++)for(let j=Math.min(b.z0,b.z1);j<=Math.max(b.z0,b.z1);j++)r.push([i,j]);return r};
 const objAt=(i,j)=>{for(let n=o.length-1;n>=0;n--)if(objCells(o[n]).some(c=>c[0]===i&&c[1]===j))return o[n];return null};
 function clearCells(cells){o=o.filter(b=>!objCells(b).some(c=>cells.some(d=>d[0]===c[0]&&d[1]===c[1])))}
 function lineFrom(a,b,max){let x1=b[0],z1=b[1];if(Math.abs(x1-a[0])>=Math.abs(z1-a[1]))z1=a[1];else x1=a[0];
@@ -56,7 +61,7 @@ function apply(a,b){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),z0=Math.
  else if(tool==='door'||tool==='pdoor'){snap();const L=lineFrom(a,b,8),d={t:'door',x0:L[0],z0:L[1],x1:L[2],z1:L[3],cost:doorCost,power:tool==='pdoor'};
   clearCells(objCells(d));for(const c of objCells(d))if(!g[c[1]*W+c[0]])g[c[1]*W+c[0]]=13;o.push(d);sel=d}
  else if(tool==='bar'){snap();const L=barCells(b[0],b[1]),d={t:'bar',x0:L[0],z0:L[1],x1:L[2],z1:L[3]};clearCells(objCells(d));o.push(d);sel=d}
- else if(OBJNAME[tool]){snap();if(ONE[tool])o=o.filter(q=>q.t!==tool);clearCells([[b[0],b[1]]]);const d={t:tool,x:b[0],z:b[1]};
+ else if(OBJNAME[tool]){snap();if(ONE[tool])o=o.filter(q=>q.t!==tool);const P2c=place2(tool,b[0],b[1]);clearCells(P2c.cells);const d={t:tool,x:P2c.x,z:P2c.z};if(P2c.ax)d.ax=P2c.ax;
   if(tool==='perk'&&perkId)d.p=perkId;
   if(tool==='gun'){d.g=gunId;d.cost=(GUNS.find(q=>q[0]===gunId)||GUNS[0])[2]}o.push(d);sel=d}
  else if(tool==='select'){sel=objAt(b[0],b[1])}
@@ -250,8 +255,8 @@ function draw(){const r=cv.getBoundingClientRect(),dpr=Math.min(2,window.deviceP
   if(b.x0!=null){const x=Math.min(b.x0,b.x1),z=Math.min(b.z0,b.z1),w=Math.abs(b.x1-b.x0)+1,h=Math.abs(b.z1-b.z0)+1;c.fillRect(x*cs,z*cs,w*cs,h*cs);
    if(b.t==='bar'){c.strokeStyle='#3a1a10';c.lineWidth=Math.max(1,cs/8);c.beginPath();for(let k=1;k<4;k++){if(w>h){c.moveTo(x*cs,(z+k/4)*cs);c.lineTo((x+w)*cs,(z+k/4)*cs)}else{c.moveTo((x+k/4)*cs,z*cs);c.lineTo((x+k/4)*cs,(z+h)*cs)}}c.stroke()}
    if(b.t==='door'&&cs>=5){c.fillStyle='#fff';c.font=`bold ${Math.max(10,Math.min(14,cs*.9))}px Arial`;c.fillText(b.power?'power':String(b.cost),x*cs,z*cs-3)}}
-  else{c.beginPath();c.arc((b.x+.5)*cs,(b.z+.5)*cs,Math.max(2.5,cs*.45),0,7);c.fill();if(cs>=9){c.fillStyle='#111';c.font=`bold ${cs*.6|0}px Arial`;c.textAlign='center';c.fillText(b.t==='perk'?(PERKS.find(q=>q[0]===(b.p||''))||PERKS[0])[3]:{spawn:'P',box:'?',gun:'G',power:'!',forge:'F',lamp:'L',exit:'E',zs:'Z'}[b.t]||'',(b.x+.5)*cs,(b.z+.72)*cs);c.textAlign='left'}
-   if(b.t==='gun'&&cs>=6){c.fillStyle='#fff';c.font=`${Math.max(10,cs*.7|0)}px Arial`;c.fillText((GUNS.find(q=>q[0]===b.g)||[0,b.g])[1]+' '+b.cost,(b.x+1.1)*cs,(b.z+.75)*cs)}}
+  else{const ex=b.ax==='x'?.5:0,ez=b.ax==='z'?.5:0;if(b.ax){const pd=cs*.1;c.fillRect(b.x*cs+pd,b.z*cs+pd,(b.ax==='x'?2:1)*cs-2*pd,(b.ax==='z'?2:1)*cs-2*pd)}else{c.beginPath();c.arc((b.x+.5)*cs,(b.z+.5)*cs,Math.max(2.5,cs*.45),0,7);c.fill()}if(cs>=9){c.fillStyle='#111';c.font=`bold ${cs*.6|0}px Arial`;c.textAlign='center';c.fillText(b.t==='perk'?(PERKS.find(q=>q[0]===(b.p||''))||PERKS[0])[3]:{spawn:'P',box:'?',gun:'G',power:'!',forge:'F',lamp:'L',exit:'E',zs:'Z',bench:'W'}[b.t]||'',(b.x+.5+ex)*cs,(b.z+.72+ez)*cs);c.textAlign='left'}
+   if(b.t==='gun'&&cs>=6){c.fillStyle='#fff';c.font=`${Math.max(10,cs*.7|0)}px Arial`;c.fillText((GUNS.find(q=>q[0]===b.g)||[0,b.g])[1]+' '+b.cost,(b.x+(b.ax==='x'?2.1:1.1))*cs,(b.z+.75)*cs)}}
   if(b===sel){c.strokeStyle='#fff';c.lineWidth=2;c.setLineDash([4,3]);const cl=objCells(b),xs=cl.map(q=>q[0]),zs=cl.map(q=>q[1]);c.strokeRect(Math.min(...xs)*cs-2,Math.min(...zs)*cs-2,(Math.max(...xs)-Math.min(...xs)+1)*cs+4,(Math.max(...zs)-Math.min(...zs)+1)*cs+4);c.setLineDash([])}}
  // preview
  const pv=drag&&!drag.pan?drag:hover?{a:hover,b:hover}:null;
@@ -261,13 +266,13 @@ function draw(){const r=cv.getBoundingClientRect(),dpr=Math.min(2,window.deviceP
   else if(tool==='wall'&&!(wallBox&&pv.a[0]!==pv.b[0]&&pv.a[1]!==pv.b[1])){const L=lineFrom(pv.a,pv.b);cells=objCells({x0:L[0],z0:L[1],x1:L[2],z1:L[3]})}
   else if(tool==='floor'||tool==='wall'||tool==='erase'||tool==='paint'){const x0=Math.min(pv.a[0],pv.b[0]),z0=Math.min(pv.a[1],pv.b[1]),w=Math.abs(pv.a[0]-pv.b[0])+1,h=Math.abs(pv.a[1]-pv.b[1])+1;
    c.fillRect(x0*cs,z0*cs,w*cs,h*cs);c.strokeRect(x0*cs,z0*cs,w*cs,h*cs);if(w>1||h>1){c.fillStyle='#fff';c.font='12px Arial';c.fillText(w+' x '+h,x0*cs,z0*cs-4)}}
-  else cells=[pv.b];
+  else cells=place2(tool,pv.b[0],pv.b[1]).cells;
   if(cells)for(const q of cells){c.fillRect(q[0]*cs,q[1]*cs,cs,cs);c.strokeRect(q[0]*cs,q[1]*cs,cs,cs)}}
  c.restore()}
 // ---------- 3D mode: the same map in 3D (orbit camera), and you can keep drawing in it ----------
 let v3=false,R3=null;const cam3={yaw:.6,pitch:1.05,dist:45,tx:50,tz:50};
 const MOOD3={night:['#0b0f16',.55,.5],dusk:['#3a2418',.7,.8],day:['#8fb0d0',1,1.1],fog:['#5a5e64',.6,.4],boss:['#2a0606',.6,.5],dark:['#030304',.3,.2]};
-const OBJH={zs:[.9,.15],spawn:[.9,.12],box:[1,.8],perk:[.9,2.2],gun:[.9,1],power:[.7,1.6],forge:[1,1],lamp:[.25,4.5],exit:[1.6,.12]};
+const OBJH={bench:[.8,1.1],zs:[.9,.15],spawn:[.9,.12],box:[1,.8],perk:[.9,2.2],gun:[.9,1],power:[.7,1.6],forge:[1,1],lamp:[.25,4.5],exit:[1.6,.12]};
 function init3(){if(R3||typeof THREE==='undefined')return R3;const c=document.createElement('canvas');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:none;cursor:crosshair';cv.parentNode.appendChild(c);
  const rd=new THREE.WebGLRenderer({canvas:c,antialias:false});rd.setPixelRatio(Math.min(1.5,window.devicePixelRatio||1));
  const sc=new THREE.Scene(),cm=new THREE.PerspectiveCamera(55,1,.1,600),hemi=new THREE.HemisphereLight(0xdde4ff,0x332a22,.7),sun=new THREE.DirectionalLight(0xfff0dd,.8);sun.position.set(30,60,20);sc.add(hemi,sun);
@@ -288,7 +293,7 @@ function build3(){const S=R3;if(S.grp){S.sc.remove(S.grp);S.grp.traverse(m=>{if(
  inst(fl,.1,.05);inst(wl,3.6,1.8);
  for(const b of o){const col=b.t==='door'&&b.power?'#3a8ad0':OBJCOL[b.t]||'#fff',mat=new THREE.MeshLambertMaterial({color:col});
   if(b.x0!=null){const x=Math.min(b.x0,b.x1),z=Math.min(b.z0,b.z1),w=Math.abs(b.x1-b.x0)+1,d=Math.abs(b.z1-b.z0)+1,h=3.7,m=new THREE.Mesh(S.box,mat);m.scale.set(w*1.02,h,d*1.02);m.position.set(x+w/2,h/2,z+d/2);grp.add(m)}
-  else{const hs=OBJH[b.t]||[.8,1],m=new THREE.Mesh(b.t==='lamp'||b.t==='zs'||b.t==='spawn'?S.cyl:S.box,mat);m.scale.set(hs[0],hs[1],hs[0]);m.position.set(b.x+.5,hs[1]/2+.1,b.z+.5);grp.add(m);
+  else{const hs=OBJH[b.t]||[.8,1],m=new THREE.Mesh(b.t==='lamp'||b.t==='zs'||b.t==='spawn'?S.cyl:S.box,mat);m.scale.set(hs[0]*(b.ax==='x'?2:1),hs[1],hs[0]*(b.ax==='z'?2:1));m.position.set(b.x+.5+(b.ax==='x'?.5:0),hs[1]/2+.1,b.z+.5+(b.ax==='z'?.5:0));grp.add(m);
    if(b.t==='exit'){const bm=new THREE.Mesh(S.cyl,new THREE.MeshBasicMaterial({color:0x60ff90,transparent:true,opacity:.25,depthWrite:false}));bm.scale.set(1.3,5,1.3);bm.position.set(b.x+.5,2.6,b.z+.5);grp.add(bm)}
    if(b===sel){const s=new THREE.Mesh(S.box,new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true}));s.scale.set(1.1,hs[1]+.3,1.1);s.position.copy(m.position);grp.add(s)}}}}
 function draw3(){const S=R3,r=S.c.getBoundingClientRect();if(!r.width)return;const w=Math.round(r.width),h=Math.round(r.height);if(S.w!==w||S.h!==h){S.w=w;S.h=h;S.rd.setSize(w,h,false);S.cm.aspect=w/h;S.cm.updateProjectionMatrix()}

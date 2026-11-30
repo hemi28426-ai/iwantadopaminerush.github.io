@@ -42,12 +42,15 @@ const windows=[];for(const o of objs('bar')){const s=sides(o);let pick=s[1][0]>=
 function face(i,j,off){const x=i+OX,z=j+OZ;
  if(isWall(at(i-1,j)))return[x+off,z+.5,P2];if(isWall(at(i+1,j)))return[x+1-off,z+.5,-P2];
  if(isWall(at(i,j-1)))return[x+.5,z+off,0];if(isWall(at(i,j+1)))return[x+.5,z+1-off,PI];return[x+.5,z+.5,0]}
-const boxSpots=objs('box').map(o=>face(o.x,o.z,.6));
+// 2-cell objects (o.ax from the editor): centre of both cells, facing away from the wall
+function face2(o,off){const f=face(o.x,o.z,off);if(!o.ax)return f;const f2=face(o.x+(o.ax==='x'?1:0),o.z+(o.ax==='z'?1:0),off);return[(f[0]+f2[0])/2,(f[1]+f2[1])/2,f[2]]}
+const boxSpots=objs('box').map(o=>face2(o,.6));
 const perkSpots=objs('perk').map(o=>{const f=face(o.x,o.z,.6);if(o.p)f[3]=String(o.p);return f});// o.p = perk picked in the editor
 const perkPlaced=perkSpots.length>0;
-const wallbuys=objs('gun').map(o=>{const f=face(o.x,o.z,.03);return{g:o.g||'machpist',cost:Math.max(0,o.cost|0),x:f[0],y:1.55,z:f[1],yaw:f[2]}});
+const wallbuys=objs('gun').map(o=>{const f=face2(o,.03);return{g:o.g||'machpist',cost:Math.max(0,o.cost|0),x:f[0],y:1.55,z:f[1],yaw:f[2]}});
 const pw=objs('power')[0],power=pw?face(pw.x,pw.z,.03):null;
-const fg=objs('forge')[0],forgeSpot=fg?face(fg.x,fg.z,.6):[sp.x+OX+.5,sp.z+OZ+2.5,0];
+const fg=objs('forge')[0],forgeSpot=fg?face2(fg,.75):[sp.x+OX+.5,sp.z+OZ+2.5,0];
+const bn=objs('bench')[0];ZAMAP.benchSpot=bn?face2(bn,.6):null;// Workbench (modes.js)
 const spawn=[sp.x+OX+.5,sp.z+OZ+.5],spawn2=[sp.x+OX+1.5,sp.z+OZ+.5];
 const lamps=objs('lamp').map(o=>[o.x+OX+.5,o.z+OZ+.5,1]);
 const spawners=objs('zs').map(o=>[o.x+OX+.5,o.z+OZ+.5]);

@@ -104,6 +104,7 @@ function makeMachine(id,p){const P=PERKS[id],col=new THREE.Color(COL[id]),g=new 
  const body=new THREE.Mesh(bodyG,new THREE.MeshLambertMaterial({color:col.clone().multiplyScalar(.35),emissive:col.clone().multiplyScalar(.12)}));body.position.y=1.1;body.castShadow=true;g.add(body);
  const pan=new THREE.Mesh(panelG,new THREE.MeshBasicMaterial({map:labelTex(id,P.n,P.cost+' pts',COL[id])}));pan.position.set(0,1.2,.46);g.add(pan);
  const strip=new THREE.Mesh(stripG,new THREE.MeshBasicMaterial({color:col}));strip.position.y=2.25;g.add(strip);
+ if(window.ZAMAP&&ZAMAP.id==='custom')g.scale.x=.8;// creator maps: one machine per 1-block cell
  g.position.copy(p);g.rotation.y=p.ry!=null?p.ry:Math.atan2(-p.x,-p.z);scene.add(g);
  const m={id,g,pos:p,strip,hue:col.getHSL({}).h};machines.push(m);mark('perk_'+id,p,COL[id],'square');
  ZA.addUse({id:'perk_'+id,pos:p,r:2.6,ok:()=>!hasPerk(id),label:()=>`Press <b>E</b> for <b style="color:${COL[id]}">${P.n}</b> · ${P.cost} pts <span class="st">(${P.d})</span>`,
