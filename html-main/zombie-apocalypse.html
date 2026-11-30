@@ -169,6 +169,7 @@ kbd{display:inline-block;background:#2c2a22;border:1px solid #555;border-bottom-
 <script src="zombie-apocalypse/maps/fort.js"></script>
 <script src="zombie-apocalypse/maps/colony.js"></script>
 <script src="zombie-apocalypse/maps/colony-xmas.js"></script>
+<script src="zombie-apocalypse/maps/custom.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -1001,11 +1002,11 @@ window.modeTick=function(dt){RS.since+=dt;
  if(RS.ph==='over'){RS.tl-=dt;if(RS.tl<=0)startMatch();return}
  if(RS.ph==='end'){RS.tl-=dt;if(RS.tl<=0)nextWave();return}
  const alive=bots.filter(b=>b.zombie&&b.alive).length;
- Z.spawnT-=dt;if(Z.queue>0&&Z.spawnT<=0&&alive<ZA.cap){Z.spawnT=Math.max(.35,1.4-RS.rnd*.08);Z.queue--;ZA.spawnZombie()}
+ Z.spawnT-=dt;if(Z.queue>0&&Z.spawnT<=0&&alive<ZA.cap){Z.spawnT=ZA.spawnGap?ZA.spawnGap(RS.rnd):Math.max(.35,1.4-RS.rnd*.08);Z.queue--;ZA.spawnZombie()}
  RS.sc=[RS.rnd,alive+Z.queue];ZA.emit('hostTick',dt);
  if(RS.since>2&&survivors().length===0){RS.ph='over';RS.tl=10;const m={t:'re',win:1,why:'eaten',sc:RS.sc,over:1,mode:'zombies',wave:RS.rnd};bcast(m);onRoundEnd(m);return}
  if(ZA.emit('waveCheck')===true)return;
- if(Z.queue<=0&&alive===0&&RS.since>3){ZA.emit('waveDoneHost',RS.rnd);RS.ph='end';RS.tl=10;clearZombies();bcast({t:'ev',e:'waveDone',w:RS.rnd});onEv({t:'ev',e:'waveDone',w:RS.rnd})}};
+ if(Z.queue<=0&&alive===0&&RS.since>3){ZA.emit('waveDoneHost',RS.rnd);RS.ph='end';RS.tl=ZA.restT||10;clearZombies();bcast({t:'ev',e:'waveDone',w:RS.rnd});onEv({t:'ev',e:'waveDone',w:RS.rnd})}};
 const _onRoundStart=onRoundStart;window.onRoundStart=function(m){m.mode='zombies';const fresh=m.reset;_onRoundStart(m);RS.mode='zombies';ZA.emit('waveStart',m.rnd,!!fresh,m);
  if(fresh){me.kills=0;me.money=500;resetLoadout();me.deadT=.1}
  else if(!me.alive)me.deadT=.1;
@@ -1065,6 +1066,7 @@ Object.assign(ZA,{survivors,zSpawnPos,spawnZombie,clearZombies,hideGun,reviveAll
 </script>
 <script src="zombie-apocalypse/map-play.js"></script>
 <script src="zombie-apocalypse/enemies.js"></script>
+<script src="zombie-apocalypse/custom-rules.js"></script>
 <script src="zombie-apocalypse/zlooks/classic.js"></script>
 <script src="zombie-apocalypse/zlooks/hound.js"></script>
 <script src="zombie-apocalypse/zlooks/anim.js"></script>

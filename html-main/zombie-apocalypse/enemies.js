@@ -7,7 +7,7 @@ const V=THREE.Vector3,rnd=Math.random,AB=THREE.AdditiveBlending;
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0)/4294967296};
 const flat=(x,z)=>Math.hypot(x,z);
 ZA.isBossWave=w=>w>0&&w%5===0;
-const isHound=w=>w>=7&&(w-7)%6===0&&!ZA.isBossWave(w);ZA.isHoundWave=isHound;
+const isHound=w=>ZA.houndWave?ZA.houndWave(w):w>=7&&(w-7)%6===0&&!ZA.isBossWave(w);ZA.isHoundWave=isHound;// ZA.houndWave/ZA.pickZ: map creator rules (custom-rules.js)
 ZA.modifier=ZA.modifier||'';
 const ZT={};ZA.ztypes=ZT; // id -> {t:type,k:bossKind} on every peer
 let modFor={};
@@ -20,11 +20,11 @@ const SC={brute:1.6,hound:1.5}; // hounds 1.5x so they read at a distance (user,
 const BOSS={butcher:{n:'THE BUTCHER',s:2.1,sub:'He has come for the meat',min:['walker']},
  rotking:{n:'ROTKING',s:2.3,sub:'The crowned dead rise with him',min:['walker']},
  warden:{n:'THE WARDEN',s:2.2,sub:'The last guard still walks his rounds',min:['hound','walker']}};
-ZA.BOSS=BOSS; // event bosses (maps/colony-xmas.js) add their own kinds
+ZA.BOSS=BOSS;ZA.ZTYPES=T; // event bosses (maps/colony-xmas.js) add their own kinds
 const bossKind=w=>['butcher','rotking','warden'][(w/5-1)%3|0]; // 5 butcher, 10 rotking, 15 warden, 20 butcher...
 const scaleOf=z=>z?(z.t==='boss'?(BOSS[z.k]||BOSS.butcher).s:SC[z.t]||1):1;
 function aliveOf(t){let n=0;for(const b of bots)if(b.zombie&&b.alive&&b.ztype===t)n++;return n}
-function pickType(w){if(isHound(w))return'hound';
+function pickType(w){if(ZA.pickZ){const t=ZA.pickZ(w);if(t)return t}if(isHound(w))return'hound';
  return'walker'; // one zombie type (user, 2026-11-23); hound waves and bosses stay
  const W=[['runner',4,.12,.03,.35],['crawler',4,.08,.012,.15],['exploder',5,.06,.01,.13],['spitter',6,.05,.01,.11],['brute',7,.04,.008,.09]];
  const r=rnd();let acc=0;for(const[t,s,a,b,m]of W){if(w<s)continue;if(t==='spitter'&&aliveOf(t)>=4||t==='brute'&&aliveOf(t)>=3)continue;acc+=Math.min(m,a+b*(w-s));if(r<acc)return t}return'walker'}

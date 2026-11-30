@@ -37,7 +37,15 @@ if(sky&&sky.userData&&sky.userData.moon){
  Object.assign(PAL.rain,{hz:[.036,.04,.046],zn:[.01,.012,.016],cl:[.055,.06,.07],fog:[.033,.037,.042]});
  Object.assign(PAL.boss,{hz:[.16,.03,.02],zn:[.035,0,.004],cl:[.3,.07,.05],fog:[.12,.024,.02]});
  Object.assign(PAL.fog,{hz:[.07,.075,.082],zn:[.03,.033,.04],cl:[.1,.105,.115],fog:[.066,.071,.078]})}
-const cur=JSON.parse(JSON.stringify(PAL.night));let tgt=PAL.night;
+Object.assign(PAL,{
+ dusk:{hz:[.42,.22,.12],zn:[.08,.06,.14],cl:[.55,.35,.3],fog:[.26,.16,.11],near:20,far:140,hI:.62,hc:[1,.75,.6],sI:.8,sc:[1,.62,.4]},
+ day:{hz:[.55,.6,.68],zn:[.22,.34,.58],cl:[.9,.9,.95],fog:[.5,.53,.57],near:30,far:200,hI:1,hc:[.9,.92,1],sI:1.1,sc:[1,.95,.85]},
+ dark:{hz:[.008,.008,.01],zn:[0,0,.002],cl:[.015,.015,.02],fog:[.006,.006,.008],near:4,far:30,hI:.16,hc:[.5,.55,.7],sI:.06,sc:[.5,.55,.7]}});
+// custom lighting from the Map creator: hex colours -> palette
+if(window.ZAMAP&&ZAMAP.id==='custom'&&ZAMAP.mood==='custom'&&ZAMAP.light){const L=ZAMAP.light,rgb=(h,d)=>{const c=new THREE.Color();try{c.set(/^#[0-9a-f]{6}$/i.test(h||'')?h:d)}catch(e){c.set(d)}return[c.r,c.g,c.b]},n=(v,d,a,b)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d};
+ const fog=rgb(L.fog,'#1a2028'),sky=rgb(L.sky,'#0a0d14'),far=n(L.far,105,10,300);PAL.custom={hz:fog,zn:sky,cl:fog.map((v,i)=>(v+sky[i])*.9),fog,near:Math.max(2,far*.13),far,hI:n(L.amb,.45,0,2),hc:rgb(L.ambC,'#8090d0'),sI:n(L.sun,.5,0,2),sc:rgb(L.sunC,'#a0b8f0')}}
+const BASE=(window.ZAMAP&&ZAMAP.id==='custom'&&PAL[ZAMAP.mood])||PAL.night;// creator map: lighting picked in the Map creator
+const cur=JSON.parse(JSON.stringify(BASE));let tgt=BASE;
 const C1=new THREE.Color(),moonDir=SU?SU.uSunDir.value:new V3(.45,.32,.35).normalize();
 let lf=0; // lightning flash level
 function lerpA(a,b,k){for(let i=0;i<a.length;i++)a[i]+=(b[i]-a[i])*k}
@@ -68,7 +76,7 @@ const coneGeo=(()=>{const g=new THREE.CylinderGeometry(.18,2.4,4.7,14,1,true).tr
 const poolGeo=new THREE.PlaneGeometry(7,7).rotateX(-Math.PI/2);
 const PL=[];
 function buildLamps(){if(lamps.length)return;let spots=(ZA.lampSpots||[]).slice(0,24);
- if(!spots.length){const s=spawnPoint(0);for(const[dx,dz]of[[7,6],[-8,-4],[3,-14],[-6,14]])spots.push({x:s.x+dx,z:s.z+dz})}
+ if(!spots.length&&!(window.ZAMAP&&ZAMAP.id==='custom')){const s=spawnPoint(0);for(const[dx,dz]of[[7,6],[-8,-4],[3,-14],[-6,14]])spots.push({x:s.x+dx,z:s.z+dz})}
  for(const s of spots){const x=s.x,z=s.z;let gy=hAt(x,z);if(!(gy<50))gy=0;if(s.y!=null&&gy>s.y-1)gy=Math.max(0,s.y-5);const own=!(s.pole===true||s.built===true),top=own?gy+5:(s.y!=null?s.y:gy+5);
   const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=s.yaw!=null?s.yaw:rnd()*TAU;
   if(own){const pole=new THREE.Mesh(poleGeo,poleMat);pole.position.y=gy;const arm=new THREE.Mesh(armGeo,poleMat);arm.position.y=top-.05;const hd=new THREE.Mesh(headGeo,poleMat);hd.position.set(1.1,top-.05,0);g.add(pole,arm,hd)}
@@ -116,7 +124,7 @@ function tickWeather(dt){
  if(W.thunder&&RS.ph==='live'){W.thT-=dt;if(W.thT<=0){W.thT=7+rnd()*16;FX.flash()}}
  if(lf2>0){lf2-=dt;if(lf2<=0)lf=Math.max(lf,.8)}
  lf*=Math.pow(.004,dt);if(lf<.003)lf=0;
- const want=W.boss?PAL.boss:ZA.modifier==='fog'?PAL.fog:W.rainT>0?PAL.rain:PAL.night;tgt=want}
+ const want=W.boss?PAL.boss:ZA.modifier==='fog'?PAL.fog:W.rainT>0&&BASE===PAL.night?PAL.rain:BASE;tgt=want}
 FX.flash=function(){lf=1;lf2=.12+rnd()*.1;const d=.25+rnd()*1.6;setTimeout(()=>thunderSound(1.2-d*.35),d*1000)};
 function setWeather(rnd_){const boss=!!(ZA.isBossWave&&ZA.isBossWave(rnd_)),h=(rnd_*2654435761>>>0)%7;
  W.boss=boss;const raining=!boss&&rnd_>1&&(h===1||h===3||h===5)&&!(window.ZAMAP&&ZAMAP.id==='colony'); // no rain/thunder in spaceW.rainT=raining?1:0;W.thunder=(boss&&!(window.ZAMAP&&ZAMAP.id==='colony'))||(raining&&h!==3);W.thT=3+Math.random()*6;

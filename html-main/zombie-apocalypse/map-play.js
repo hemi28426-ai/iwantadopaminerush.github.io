@@ -9,7 +9,7 @@ if(!GUNS.trap)GUNS.trap={n:'Trap',pen:1,rew:0};
 const pts=(n,why,pos)=>{if(ZA.addPts)ZA.addPts(n,why,pos);else me.money=Math.min(MAX$,me.money+n)};
 const near=(p,r)=>Math.hypot(p.x-me.pos.x,p.z-me.pos.z)<r;
 // ---------- shared spots ----------
-const spot=(a,zone)=>{const v=new V3(a[0],0,a[1]);v.yaw=a[2];v.pos=v;v.zone=zone!=null?zone:M.zoneAt(a[0],a[1]);return v};
+const spot=(a,zone)=>{const v=new V3(a[0],0,a[1]);v.yaw=a[2];if(a[3])v.perk=a[3];v.pos=v;v.zone=zone!=null?zone:M.zoneAt(a[0],a[1]);return v};
 ZA.boxSpots=M.boxSpots.map(a=>spot(a));ZA.perkSpots=M.perkSpots.map(a=>spot(a));ZA.forgeSpot=spot(M.forgeSpot);
 ZA.lampSpots=M.lampHeads||[];
 const zoneOpen=M.zones.map((z,i)=>i===0);
@@ -155,12 +155,15 @@ const groundCells=M.zones.map(()=>[]);for(let k=0;k<NN;k++)if(ZN[k]>=0&&WK[k]&&!
 let _pick=null;
 ZA.zSpawnPos=function(){const S=ZA.survivors();const dmin=p=>{let d=1e9;for(const b of S)d=Math.min(d,Math.hypot(b.pos.x-p.x,b.pos.z-p.z));return d};
  const wins=[];M.windows.forEach((w,i)=>{if(!zoneOpen[w.zone])return;const o={x:w.x-w.n[0]*1.4,z:w.z-w.n[1]*1.4},d=dmin(o);if(d>=14&&d<=55)wins.push({i,o,d})});
+ // Studio Map creator: zombie spawners (zombies rise out of the ground there)
+ if(M.id==='custom'&&M.spawners&&M.spawners.length&&(!wins.length||Math.random()<.5)){const c=M.spawners.filter(q=>{const z=M.zoneAt(q[0],q[1]);return z<0||zoneOpen[z]}).filter(q=>dmin({x:q[0],z:q[1]})>=6);if(c.length){const q=c[Math.random()*c.length|0];_pick={v:new V3(q[0],0,q[1]),win:-1};return _pick.v}}
  if(wins.length&&Math.random()<.78){const busy=i=>bots.filter(b=>b.zombie&&b.alive&&b.win===i&&b.atWindow).length;wins.sort((a,b)=>busy(a.i)-busy(b.i)+(Math.random()-.5)*1.5);const w=wins[0];
   _pick={v:new V3(w.o.x,0,w.o.z),win:w.i};return _pick.v}
  const open=[];zoneOpen.forEach((o,i)=>{if(o)open.push(i)});let best=null,bd=-1;
  for(let t=0;t<40;t++){const zc=groundCells[open[Math.random()*open.length|0]];if(!zc||!zc.length)continue;const k=zc[Math.random()*zc.length|0],p={x:cx(k),z:cz(k)},d=dmin(p);
   if(d>=18&&d<=50){best=p;break}if(d>10&&(bd<0||Math.abs(d-30)<Math.abs(bd-30))){best=p;bd=d}}
  if(!best&&wins.length){const w=wins[0];_pick={v:new V3(w.o.x,0,w.o.z),win:w.i};return _pick.v}
+ if(!best&&!M.windows.some(w=>zoneOpen[w.zone])){const gc=groundCells[0]||[],k=gc[Math.random()*gc.length|0];best=k!=null?{x:cx(k),z:cz(k)}:{x:M.spawn[0],z:M.spawn[1]+8}}// maps with no barricades (Studio Map creator)
  if(!best){const w=M.windows.find(w=>zoneOpen[w.zone]);const i=M.windows.indexOf(w);_pick={v:new V3(w.x-w.n[0]*1.4,0,w.z-w.n[1]*1.4),win:i};return _pick.v}
  _pick={v:new V3(best.x,0,best.z),win:-1};return _pick.v};
 function assign(b,pk){b.win=pk.win;if(pk.win>=0){const w=M.windows[pk.win];b.atWindow=true;b.yaw=Math.atan2(-w.n[0],-w.n[1]);b.tearT=0;b.climb=null}

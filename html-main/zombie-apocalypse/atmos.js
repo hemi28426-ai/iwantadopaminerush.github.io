@@ -39,7 +39,7 @@ function puffTex(){const n=128,c=document.createElement('canvas');c.width=c.heig
  for(let i=0;i<18;i++){const x=28+Math.random()*72,y=28+Math.random()*72,r=16+Math.random()*30,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.42)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,n,n)}
  const m=g.createRadialGradient(n/2,n/2,n*.22,n/2,n/2,n/2);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(1,'rgba(0,0,0,1)');g.globalCompositeOperation='destination-out';g.fillStyle=m;g.fillRect(0,0,n,n);
  const t=new THREE.CanvasTexture(c);return t}
-try{
+try{if(window.ZAMAP&&ZAMAP.id==='custom')throw 0;
  const COLS=[],PER=22;
  // spots outside the woods ring, spread round the compass so one is usually in view
  for(const[a,r]of[[-.75,205],[2.05,215],[3.55,195]]){COLS.push([CX+Math.cos(a)*r,0,CZ+Math.sin(a)*r*1.15])}
@@ -72,10 +72,10 @@ void main(){vec3 c=aBase+vec3(0.0,3.0,0.0);vec4 mv=viewMatrix*vec4(c,1.0);mv.xy+
   fragmentShader:`varying vec2 vUv;varying float vF;void main(){vec2 p=(vUv-0.5)*2.0;float d=length(p*vec2(1.0,1.3));float a=pow(max(0.0,1.0-d),3.0)*vF;
  gl_FragColor=vec4(vec3(0.55,0.2,0.05)*a*0.4,1.0);${TM}}`});
  const glow=new THREE.Mesh(gg,gm);glow.frustumCulled=false;glow.renderOrder=0;scene.add(glow);A.glow=glow;A.smokeSpots=COLS;
-}catch(e){console.warn('[ZA atmos] smoke',e)}
+}catch(e){if(e!==0)console.warn('[ZA atmos] smoke',e)}
 
-// ---------- distant silhouette ring ----------
-try{
+// ---------- distant silhouette ring ---------- (not on creator maps: they float in the void)
+try{if(window.ZAMAP&&ZAMAP.id==='custom')throw 0;
  const N=1100,RX=255,RZ=300,pos=new Float32Array((N+1)*2*3),uv=new Float32Array((N+1)*2*2),idx=[];
  const struct=[];// [centre angle, half width (rad), height, kind]
  for(let i=0;i<16;i++){const k=rnd();struct.push([rnd()*6.283,k<.5?.012+rnd()*.03:.004+rnd()*.006,k<.5?13+rnd()*10:k<.75?24+rnd()*10:30+rnd()*16,k<.5?'barn':k<.75?'tower':'mast'])}
@@ -93,7 +93,7 @@ try{
   vertexShader:`varying float vY;void main(){vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
   fragmentShader:`uniform vec3 uFogC;varying float vY;void main(){vec3 c=mix(uFogC,uFogC*0.3,smoothstep(0.0,9.0,vY));gl_FragColor=vec4(c,1.0);${TM}}`});
  const ring=new THREE.Mesh(g,m);ring.frustumCulled=false;ring.renderOrder=-.5;scene.add(ring);A.ring=ring;
-}catch(e){console.warn('[ZA atmos] ring',e)}
+}catch(e){if(e!==0)console.warn('[ZA atmos] ring',e)}
 
 // ---------- the html's floating dust: round soft motes instead of square pixels ----------
 try{const dt=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.4,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();

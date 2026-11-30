@@ -110,6 +110,8 @@ function makeMachine(id,p){const P=PERKS[id],col=new THREE.Color(COL[id]),g=new 
   use:()=>{if(me.downed)return;if(me.money<P.cost){center('','Not enough points ('+P.cost+')');blip(200,.1);return}me.money-=P.cost;givePerk(id);center(P.n.toUpperCase(),P.d,COL[id]);jingle(id)}});return m}
 function jingle(id){const base={gut:330,quick:440,wind:392,double:494,fleet:523}[id]||440;[0,4,7,12].forEach((s,i)=>setTimeout(()=>blip(base*Math.pow(2,s/12),.09,.18,'square'),i*90))}
 function buildMachines(){if(machines.length)return;const ids=Object.keys(PERKS);let spots=(ZA.perkSpots||[]).map(spot).filter(Boolean);
+ const CM=window.ZAMAP&&ZAMAP.id==='custom'&&spots.length;// creator map: only the machines the maker placed, each with its picked perk
+ if(CM){for(const s of spots){const id=s.perk&&PERKS[s.perk]?s.perk:ids[machines.length%ids.length];makeMachine(id,s)}return}
  if(spots.length<ids.length){const s=fallbackBase();for(let i=spots.length;i<ids.length;i++)spots.push(spot({x:s.x-9+i*3.2,z:s.z+6,ry:Math.PI}))}
  const left=ids.slice();for(const s of spots){if(!left.length)break;let id=s.perk&&left.includes(s.perk)?s.perk:left[0];left.splice(left.indexOf(id),1);makeMachine(id,s)}}
 function fallbackBase(){const x=4,z=-112;return{x,z}}

@@ -289,8 +289,8 @@ M.buildWorld=function(){
  const pool=(x,y,z,r,col,down)=>addGeo(POOLS,POOLG,xf(x,y,z,r*2,r*2,1,0,down?P2:-P2),col,0);
  const root=new THREE.Group();root.name='zamap';scene.add(root);M.root=root;
  // ground
- {const gt=groundTex();const pg=new THREE.PlaneGeometry(W,D);pg.rotateX(-Math.PI/2);const gm=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:gt}));gm.receiveShadow=true;root.add(gm);
-  const far=new THREE.Mesh(new THREE.PlaneGeometry(700,700).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x2c3020}));far.position.y=-.04;root.add(far)}
+ {const gt=groundTex();const pg=new THREE.PlaneGeometry(W,D);pg.rotateX(-Math.PI/2);const VOID=M.id==='custom',gm=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:gt}));gm.receiveShadow=true;if(!VOID)root.add(gm);// creator maps: no ground outside the drawn tiles (void)
+  if(!VOID){const far=new THREE.Mesh(new THREE.PlaneGeometry(700,700).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x2c3020}));far.position.y=-.04;root.add(far)}}
  // blocks (solid shops) with cornice, facade windows and signs
  const SG=Coll(),GLOW=Coll();
  const facadeWins=(x0,z0,x1,z1,vh)=>{// decorate faces that look into a zone
@@ -417,8 +417,9 @@ if(M.id==='hollowcreek'){ // chapel steeple + cross
  {const def=M.maps[M.id];if(def&&def.decorate)def.decorate({CL,US,box,cbox,cyl,cone,gable,pool,GLOW,STAIN,signQuad,SG,R:R2,P2,root,mats})}
  // lamps: pole, arm, head; bulbs glow; ground light pools
  const POOL=Coll();M.lampHeads=[];
- for(const[x,z,dir] of M.lamps){const cx=Math.floor(x)+.5,cz=Math.floor(z)+.5;cyl(CL.prop,cx,2.6,cz,.09,5.2,0x3a3c3a);cbox(CL.prop,cx+dir*.8,5.15,cz,1.7,.1,.1,0x3a3c3a);cbox(CL.prop,cx+dir*1.6,5.05,cz,.6,.18,.32,0x2a2a2a);
-  cbox(GLOW,cx+dir*1.6,4.95,cz,.45,.04,.24,0xffffff);{const v=new THREE.Vector3(cx+dir*1.6,4.85,cz);v.pole=true;v.yaw=dir>0?P2:-P2;M.lampHeads.push(v)}
+ const LT=M.lampTop||5.2,Ld=LT-5.2;// lampTop: shorter poles under a creator-map roof
+ for(const[x,z,dir] of M.lamps){const cx=Math.floor(x)+.5,cz=Math.floor(z)+.5;cyl(CL.prop,cx,LT/2,cz,.09,LT,0x3a3c3a);cbox(CL.prop,cx+dir*.8,5.15+Ld,cz,1.7,.1,.1,0x3a3c3a);cbox(CL.prop,cx+dir*1.6,5.05+Ld,cz,.6,.18,.32,0x2a2a2a);
+  cbox(GLOW,cx+dir*1.6,4.95+Ld,cz,.45,.04,.24,0xffffff);{const v=new THREE.Vector3(cx+dir*1.6,4.85+Ld,cz);v.pole=true;v.yaw=dir>0?P2:-P2;M.lampHeads.push(v)}
   }
  if(M.id==='hollowcreek')for(let q=0;q<6;q++){const v=new THREE.Vector3(-31+(q%3)*6.5,4.5,-63+(q/3|0)*6);v.pole=true;M.lampHeads.push(v)}
  // cars: two instanced meshes sharing the per-car matrix: painted body/cabin (per-car colour) and
@@ -435,8 +436,8 @@ if(M.id==='hollowcreek'){ // chapel steeple + cross
   CARS.forEach((c,i)=>{const tilt=c.wreck?(R()-.5)*.08:0,m=xf(c.x,0,c.z,1,c.wreck?.94:1,1,c.yaw,tilt,c.wreck?(R()-.5)*.12:0);im.setMatrixAt(i,m);iu.setMatrixAt(i,m);
    im.setColorAt(i,new THREE.Color(c.col).multiplyScalar(c.wreck?.7:1));iu.setColorAt(i,new THREE.Color(c.wreck?0x9a9a9a:0xffffff))});
   im.castShadow=im.receiveShadow=iu.castShadow=iu.receiveShadow=true;root.add(im,iu);M.cars=im;M.carParts=iu}
- // woods outside the town
- {const tc=Coll();cyl(tc,0,1.2,0,.25,2.4,0x3a2a1e);cone(tc,0,3.4,0,2.3,3.4,0x1e3020);cone(tc,0,5.2,0,1.8,3,0x22382a);cone(tc,0,6.9,0,1.2,2.6,0x284030);
+ // woods outside the town (not on creator maps: they have no outside)
+ if(M.id!=='custom'){const tc=Coll();cyl(tc,0,1.2,0,.25,2.4,0x3a2a1e);cone(tc,0,3.4,0,2.3,3.4,0x1e3020);cone(tc,0,5.2,0,1.8,3,0x22382a);cone(tc,0,6.9,0,1.2,2.6,0x284030);
   const g=toMesh(tc,null).geometry,pts=[];for(let n=0;n<4000&&pts.length<420;n++){const x=-110+R()*220,z=-170+R()*330;
    const inTown=M.town?M.town.some(r=>x>r[0]&&x<r[2]&&z>r[1]&&z<r[3]):((x>-49&&x<49&&z>-95&&z<33)||(x>-33&&x<33&&z>29&&z<83));if(inTown)continue;if(M.windows.some(w=>Math.hypot(w.x-x,w.z-z)<5))continue;if(pts.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.2))continue;pts.push([x,z])}
   const im=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({vertexColors:true}),pts.length);pts.forEach((p,i)=>{const s=.8+R()*.8;im.setMatrixAt(i,xf(p[0],0,p[1],s,s*(.9+R()*.5),s,R()*6))});im.receiveShadow=true;root.add(im)}
