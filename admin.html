@@ -65,6 +65,10 @@
       <div id="reqnote" style="color:var(--dim);font-size:12px;margin:6px 0"></div>
       <div class="wrap"><table id="reqgrid"></table></div>
     </div>
+    <div class="card" id="zmapcard">
+      <div class="row"><b>Admin endorsed maps</b> <span style="color:var(--dim);font-size:12px">&nbsp;Zombie Apocalypse maps from the Studio Map creator. Only endorsed maps give Bux.</span><span style="flex:1"></span><button id="zmload" class="ghost" type="button">Refresh</button></div>
+      <div class="wrap"><table id="zmgrid"></table></div>
+    </div>
     <div class="card" id="sitecard">
       <div class="row">
         <b>Website:</b>
@@ -247,6 +251,18 @@ async function decide(q, ok) {
   loadReqs();
 }
 $('reqload').onclick = loadReqs;
+// ---- Admin endorsed maps (endorsed-maps.sql): duke and sub-admins endorse directly ----
+let zmaps = [];
+async function loadZmaps() {
+  if (!auth) return;
+  try { zmaps = await raw('zmap_queue', {}) || []; }
+  catch (e) { $('zmgrid').innerHTML = '<tr><td>' + esc(/function|does not exist/i.test(e.message) ? 'Run endorsed-maps.sql in Supabase to turn on Admin endorsed maps.' : e.message) + '</td></tr>'; return; }
+  if (!zmaps.length) { $('zmgrid').innerHTML = '<tr><td>No maps sent yet.</td></tr>'; return; }
+  $('zmgrid').innerHTML = '<tr><th>Map</th><th>By</th><th>Status</th><th></th></tr>' + zmaps.map((m, i) => '<tr><td>' + esc(m.name || 'Map') + '</td><td>' + esc(m.author || '') + '</td><td>' + esc(m.status) + (m.decided_by ? ' (' + esc(m.decided_by) + ')' : '') + '</td><td style="white-space:nowrap"><button type="button" class="ghost" data-zp="' + i + '">Play</button> ' + (m.status !== 'endorsed' ? '<button type="button" data-zd="' + i + '" data-s="endorsed">Endorse</button> ' : '<button type="button" class="ghost" data-zd="' + i + '" data-s="rejected">Remove endorsement</button> ') + (m.status === 'pending' ? '<button type="button" class="ghost" data-zd="' + i + '" data-s="rejected">Reject</button>' : '') + '</td></tr>').join('');
+  $('zmgrid').querySelectorAll('[data-zp]').forEach(b => b.onclick = () => { const m = zmaps[+b.dataset.zp]; try { localStorage.setItem('za_custom_map', JSON.stringify(Object.assign({}, m.map, { name: m.name }))); } catch (e) {} window.open('html-main/zombie-apocalypse.html?map=custom&test=1', '_blank'); });
+  $('zmgrid').querySelectorAll('[data-zd]').forEach(b => b.onclick = async () => { const m = zmaps[+b.dataset.zd]; try { await raw('zmap_decide', { p_id: m.id, p_status: b.dataset.s }); msg((b.dataset.s === 'endorsed' ? 'Endorsed: ' : 'Not endorsed: ') + (m.name || 'map'), 'ok'); } catch (e) { msg(e.message, 'bad'); } loadZmaps(); });
+}
+$('zmload').onclick = loadZmaps;
 
 $('in').onclick = async () => {
   $('lerr').textContent = '';
@@ -261,7 +277,7 @@ $('in').onclick = async () => {
   catch (e) { auth = null; $('lerr').textContent = /not admin/.test(e.message) ? 'Wrong password (or not the duke account).' : /function|does not exist/i.test(e.message) ? 'Run admin-setup.sql in Supabase first.' : e.message; }
 };
 $('out').onclick = () => { sessionStorage.removeItem('dr-admin'); location.reload(); };
-function start() { $('login').hidden = true; $('app').hidden = false; loadReqs(); if (auth.sub) { msg('Signed in as sub-admin ' + auth.u + '. Actions need duke\'s approval.', 'ok'); $('grid').innerHTML = ''; } else load(); setInterval(loadReqs, 30000); }
+function start() { $('login').hidden = true; $('app').hidden = false; loadReqs(); loadZmaps(); if (auth.sub) { msg('Signed in as sub-admin ' + auth.u + '. Actions need duke\'s approval.', 'ok'); $('grid').innerHTML = ''; } else load(); setInterval(loadReqs, 30000); }
 
 async function load() {
   if (auth && auth.sub) { msg('Table browsing is duke-only (it shows password hashes). Ask duke if you need a change.', 'bad'); return; }

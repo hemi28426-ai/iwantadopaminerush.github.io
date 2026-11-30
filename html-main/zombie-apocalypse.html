@@ -369,9 +369,9 @@ function botAvatar(){const r=L=>L[Math.random()*L.length|0],sk=r(SKIN);
  let ha=0;if(UBX){const u=Math.random();ha=u<.25?0:u<.6?1+(Math.random()*(HAT_BASE-1)|0):HAT_BASE+(Math.random()*(HATS.length-HAT_BASE)|0)}
  return cleanAv({h:sk,t:r(UBX?PAL:SKIN),r:sk,l:r(UBX?PAL:SKIN),hc:r(HAIRC),ha,hr:Math.random()*11|0,f:Math.random()*8|0})}
 // kills earn Unbloxed Bux (only if you have an Unbloxed avatar saved in this browser)
-function ubxBux(n){try{const a=JSON.parse(localStorage.getItem('unbloxed_av')||'null');if(!a)return;a.bux=(a.bux|0)+n;localStorage.setItem('unbloxed_av',JSON.stringify(a))}catch(e){}}
+function ubxBux(n){if(window.ZA&&ZA.noBux&&ZA.noBux())return;try{const a=JSON.parse(localStorage.getItem('unbloxed_av')||'null');if(!a)return;a.bux=(a.bux|0)+n;localStorage.setItem('unbloxed_av',JSON.stringify(a))}catch(e){}}
 // Zombie Apocalypse Bux: 1 per kill, 5 x wave number per wave survived, capped at 1500 a day. Shown as a small tally under the points.
-const ZB={run:0,warned:0};function zaBux(n){try{const a=JSON.parse(localStorage.getItem('unbloxed_av')||'null');if(!a){if(!ZB.warned){ZB.warned=1;feed('Make an Unbloxed avatar to earn Bux here','#9be06a')}return}
+const ZB={run:0,warned:0};function zaBux(n){if(window.ZA&&ZA.noBux&&ZA.noBux())return;try{const a=JSON.parse(localStorage.getItem('unbloxed_av')||'null');if(!a){if(!ZB.warned){ZB.warned=1;feed('Make an Unbloxed avatar to earn Bux here','#9be06a')}return}
  const d=new Date(),k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();let o=JSON.parse(localStorage.getItem('za_bux_day')||'null');if(!o||o.d!==k)o={d:k,n:0};n=Math.min(n,1500-o.n);if(n<=0)return;o.n+=n;localStorage.setItem('za_bux_day',JSON.stringify(o));
  a.bux=(a.bux|0)+n;a.earned=(+a.earned||0)+n;localStorage.setItem('unbloxed_av',JSON.stringify(a));ZB.run+=n;let el=document.getElementById('zaBux');if(!el){el=document.createElement('div');el.id='zaBux';el.style.cssText='position:fixed;right:18px;bottom:96px;font:700 15px system-ui,sans-serif;color:#9be06a;text-shadow:0 1px 3px #000;pointer-events:none;z-index:20';document.body.appendChild(el)}el.textContent='+'+ZB.run+' Bux this game'}catch(e){}}
 // teammates' names float over their heads in the team colour (enemies get none, like Arsenal)
@@ -1072,6 +1072,7 @@ Object.assign(ZA,{survivors,zSpawnPos,spawnZombie,clearZombies,hideGun,reviveAll
 <script src="zombie-apocalypse/zlooks/anim.js"></script>
 <script src="zombie-apocalypse/economy.js"></script>
 <script src="zombie-apocalypse/coop-ui.js"></script>
+<script src="zombie-apocalypse/endorsed-maps.js"></script>
 <script src="zombie-apocalypse/sky.js"></script>
 <script src="zombie-apocalypse/atmos.js"></script>
 <script src="zombie-apocalypse/fx.js"></script>

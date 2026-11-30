@@ -94,13 +94,14 @@ function build(){css();root=document.createElement('div');root.id='zme';root.inn
 <button data-a="v3" title="See and build the map in 3D. Right-drag turns, Shift+right-drag or middle-drag moves, scroll zooms.">3D view</button><button data-a="rules">Waves &amp; enemies</button><span style="flex:1"></span><button class="go" data-a="play">Playtest</button><button data-a="close" title="Back to Studio">Back</button></div>
 <div class="body"><div class="pal">${TOOLS.map(t=>`<button data-t="${t[0]}"><span class="sw" style="background:${t[2]}"></span>${t[1]}</button>`).join('')}</div>
 <div class="cv"><canvas></canvas></div><div class="side"><div id="zme-opts"></div><hr><h4>Map check</h4><div class="ck" id="zme-ck"></div>
-<div class="hint">Drag to draw. Scroll to zoom, right-drag to pan. Doors and barricades go in walls. Zombies come in through barricades and rise from spawners.</div></div></div>`;
+<div class="hint">Drag to draw. Scroll to zoom, right-drag to pan. Doors and barricades go in walls. Zombies come in through barricades and rise from spawners.</div><hr><h4>Bux</h4><div class="hint" id="zme-bux" style="margin-top:0">Player-made maps only give Bux once an admin endorses them (Admin endorsed maps). Changing the map after that makes it a new map.</div><div style="margin-top:6px"><button id="zme-bsend">Send to admins for endorsement</button></div></div></div>`;
  document.body.appendChild(root);cv=root.querySelector('canvas');cx=cv.getContext('2d');panel=root.querySelector('#zme-opts');checkEl=root.querySelector('#zme-ck');
  root.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tool=b.dataset.t;sel=null;sync()});
  root.querySelector('#zme-mood').onchange=e=>{mood=e.target.value;autosave();dirty=true;if(mood==='custom')lightDlg()};root.querySelector('#zme-roof').onchange=e=>{roof=e.target.checked;autosave()};
  root.querySelector('#zme-name').oninput=e=>{name=e.target.value||'My map';autosave()};
  root.querySelector('#zme-maps').onchange=e=>{const m=store()[e.target.value];if(m){snap();dec(m);fit();sync()}e.target.value=''};
  root.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
+ root.querySelector('#zme-bsend').onclick=sendEndorse;
  cv.addEventListener('contextmenu',e=>e.preventDefault());
  cv.addEventListener('pointerdown',down);window.addEventListener('pointermove',e=>{if(drag||e.target===cv||R3&&e.target===R3.c)move(e)});window.addEventListener('pointerup',up);
  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,old=view.cs,cs=Math.max(3,Math.min(40,old*(e.deltaY<0?1.15:1/1.15)));
@@ -166,6 +167,16 @@ function rulesDlg(){let d=root.querySelector('.zme-dlg');if(d)d.remove();d=docum
  d.querySelector('[data-d=addw]').onclick=()=>{const w=WV();let n=1;while(w[n])n++;w[n]={};drawW();autosave()};
  d.querySelector('[data-d=reset]').onclick=()=>{if(!confirm('Put all wave and enemy settings back to normal?'))return;rules={};endText='';rulesDlg();autosave()};
  d.querySelector('[data-d=ok]').onclick=()=>d.remove();d.onclick=e=>{if(e.target===d)d.remove()}}
+// ---------- Admin endorsed maps: send this map to duke / sub-admins (endorsed-maps.sql) ----------
+const SB='https://zznsfdcpondfnacherxv.supabase.co',SBK='sb_publishable_P6Xw_9hNrt-1_sKE7SsN7w_nN7eum3I';
+const stable=v=>Array.isArray(v)?'['+v.map(stable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
+// same as zombie-apocalypse/endorsed-maps.js canon()
+const canon=m=>stable({w:m.w,h:m.h,g:m.g,o:m.o,p:m.p||'',pal:m.pal||[],rules:m.rules||{},mood:m.mood||'night',light:m.mood==='custom'?m.light||null:null,roof:!!m.roof,endText:m.endText||''});
+async function sendEndorse(){const el=root.querySelector('#zme-bux'),btn=root.querySelector('#zme-bsend');const bad=check().filter(c=>!c[0]&&/spawn|Zombies can/.test(c[1]));if(bad.length){el.textContent='Fix the map first: '+bad.map(c=>c[1]).join(', ');return}
+ btn.disabled=true;el.textContent='Sending...';try{const m=enc(),b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canon(m))),h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+  let author='';try{const a=JSON.parse(localStorage.getItem('unbloxed_av')||'null');author=a&&(a.name||a.user||a.username)||''}catch(e){}
+  const r=await fetch(SB+'/rest/v1/rpc/zmap_submit',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify({p_hash:h,p_name:name,p_author:String(author).slice(0,24),p_map:m})});const t=await r.text();if(!r.ok)throw new Error(/does not exist|function/i.test(t)?'Endorsements are not set up yet (run endorsed-maps.sql).':/too big/.test(t)?'This map is too big to send (remove some photo paints).':/too many/.test(t)?'Too many maps are waiting. Try again later.':'Could not send ('+r.status+')');
+  const st=JSON.parse(t);el.textContent=st==='endorsed'?'Endorsed! Players earn Bux on this map and it is listed under Admin endorsed maps.':st==='rejected'?'An admin turned this map down. Change it and send it again.':'Sent. Waiting for an admin to endorse it. Until then it gives no Bux.'}catch(e){el.textContent=e.message}btn.disabled=false}
 // playtest inside Studio: the game runs in a frame over the editor and starts straight into the map (?test=1 skips the menu)
 function playtest(){let w=root.querySelector('.zme-pt');if(w)w.remove();w=document.createElement('div');w.className='zme-pt';w.style.cssText='position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column';
  w.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;background:#1b1c20;color:#ddd;font-size:13px"><b>Playtest</b><span style="color:#99a">Esc frees the mouse</span><span style="flex:1"></span><button data-pt="r">Restart</button><button class="go" data-pt="x">Stop test</button></div><iframe allow="fullscreen; autoplay" style="flex:1;border:0;width:100%"></iframe>';

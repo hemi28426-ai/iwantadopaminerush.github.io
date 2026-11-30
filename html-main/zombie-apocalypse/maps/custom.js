@@ -70,7 +70,7 @@ function layout(h){const F=h.F;
 // paint layer from the editor: colored or photo-textured walls/floors, drawn as instanced overlays (one draw call per paint)
 const pal=Array.isArray(src.pal)?src.pal.slice(0,200):[],pp=new Uint8Array(Wd*Hd);
 if(pal.length&&src.p)for(let k=0;k<pp.length;k++){const v=(src.p.charCodeAt(k)||48)-48;pp[k]=v>0&&v<=pal.length&&g[k]?v:0}
-ZAMAP.mood=String(src.mood||'night');ZAMAP.light=src.light&&typeof src.light==='object'?src.light:null;
+ZAMAP.src=src;ZAMAP.mood=String(src.mood||'night');ZAMAP.light=src.light&&typeof src.light==='object'?src.light:null;
 // wave/enemy rules + ending blocks (used by zombie-apocalypse/custom-rules.js)
 ZAMAP.rules=src.rules&&typeof src.rules==='object'?src.rules:{};ZAMAP.endText=src.endText||'';
 ZAMAP.exits=objs('exit').map(o=>({x:o.x+OX+.5,z:o.z+OZ+.5,wave:Math.max(0,o.wave|0)}));
