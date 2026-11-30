@@ -289,7 +289,10 @@ M.buildWorld=function(){
  const pool=(x,y,z,r,col,down)=>addGeo(POOLS,POOLG,xf(x,y,z,r*2,r*2,1,0,down?P2:-P2),col,0);
  const root=new THREE.Group();root.name='zamap';scene.add(root);M.root=root;
  // ground
- {const gt=groundTex();const pg=new THREE.PlaneGeometry(W,D);pg.rotateX(-Math.PI/2);const VOID=M.id==='custom',gm=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:gt}));gm.receiveShadow=true;if(!VOID)root.add(gm);// creator maps: no ground outside the drawn tiles (void)
+ {const gt=groundTex();const pg=new THREE.PlaneGeometry(W,D);pg.rotateX(-Math.PI/2);const VOID=M.id==='custom';
+  // creator maps: only the drawn floor tiles exist; every other ground cell is cut out of the texture (void)
+  if(VOID){const cv=gt.image,g2=cv.getContext('2d'),sx=cv.width/W,sz=cv.height/D;for(let j=0;j<D;j++)for(let i=0;i<W;i++)if(T[j*W+i]===F.OUT)g2.clearRect(i*sx-.5,j*sz-.5,sx+1,sz+1);gt.needsUpdate=true}
+  const gm=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:gt,alphaTest:VOID?.5:0}));gm.receiveShadow=true;root.add(gm);
   if(!VOID){const far=new THREE.Mesh(new THREE.PlaneGeometry(700,700).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x2c3020}));far.position.y=-.04;root.add(far)}}
  // blocks (solid shops) with cornice, facade windows and signs
  const SG=Coll(),GLOW=Coll();

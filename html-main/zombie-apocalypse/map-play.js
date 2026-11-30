@@ -156,6 +156,11 @@ let _pick=null;
 ZA.zSpawnPos=function(){const S=ZA.survivors();const dmin=p=>{let d=1e9;for(const b of S)d=Math.min(d,Math.hypot(b.pos.x-p.x,b.pos.z-p.z));return d};
  const wins=[];M.windows.forEach((w,i)=>{if(!zoneOpen[w.zone])return;const o={x:w.x-w.n[0]*1.4,z:w.z-w.n[1]*1.4},d=dmin(o);if(d>=14&&d<=55)wins.push({i,o,d})});
  // Studio Map creator: zombie spawners (zombies rise out of the ground there)
+ // Studio Map creator maps are small: zombies only ever come in through barricades or rise from the placed spawners, never from the floor
+ if(M.id==='custom'){const W2=[];M.windows.forEach((w,i)=>{if(zoneOpen[w.zone])W2.push({i,o:{x:w.x-w.n[0]*1.4,z:w.z-w.n[1]*1.4}})});
+  const SP=(M.spawners||[]).filter(q=>{const z=M.zoneAt(q[0],q[1]);return z<0||zoneOpen[z]});const far=SP.filter(q=>dmin({x:q[0],z:q[1]})>=4),sp=far.length?far:SP;
+  if(sp.length&&(!W2.length||Math.random()<.5)){const q=sp[Math.random()*sp.length|0];_pick={v:new V3(q[0],0,q[1]),win:-1};return _pick.v}
+  if(W2.length){const busy=i=>bots.filter(b=>b.zombie&&b.alive&&b.win===i&&b.atWindow).length;W2.sort((a,b)=>busy(a.i)-busy(b.i)+(Math.random()-.5)*1.5);const w=W2[0];_pick={v:new V3(w.o.x,0,w.o.z),win:w.i};return _pick.v}}
  if(M.id==='custom'&&M.spawners&&M.spawners.length&&(!wins.length||Math.random()<.5)){const c=M.spawners.filter(q=>{const z=M.zoneAt(q[0],q[1]);return z<0||zoneOpen[z]}).filter(q=>dmin({x:q[0],z:q[1]})>=6);if(c.length){const q=c[Math.random()*c.length|0];_pick={v:new V3(q[0],0,q[1]),win:-1};return _pick.v}}
  if(wins.length&&Math.random()<.78){const busy=i=>bots.filter(b=>b.zombie&&b.alive&&b.win===i&&b.atWindow).length;wins.sort((a,b)=>busy(a.i)-busy(b.i)+(Math.random()-.5)*1.5);const w=wins[0];
   _pick={v:new V3(w.o.x,0,w.o.z),win:w.i};return _pick.v}

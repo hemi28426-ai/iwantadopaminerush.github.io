@@ -42,7 +42,9 @@ function clearCells(cells){o=o.filter(b=>!objCells(b).some(c=>cells.some(d=>d[0]
 function lineFrom(a,b,max){let x1=b[0],z1=b[1];if(Math.abs(x1-a[0])>=Math.abs(z1-a[1]))z1=a[1];else x1=a[0];
  if(max){const dx=Math.sign(x1-a[0]),dz=Math.sign(z1-a[1]);while(Math.abs(x1-a[0])+Math.abs(z1-a[1])+1>max){x1-=dx;z1-=dz}}return[a[0],a[1],x1,z1]}
 function barCells(i,j){// 2 cells along the wall line
- const horiz=isWall(at(i-1,j))||isWall(at(i+1,j))||!(isWall(at(i,j-1))||isWall(at(i,j+1)));
+ // the barricade lies across the gap between floor and outside: floor above/below -> runs left-right, floor left/right -> runs up-down
+ const fV=isFloor(at(i,j-1))||isFloor(at(i,j+1)),fH=isFloor(at(i-1,j))||isFloor(at(i+1,j));
+ const horiz=fV!==fH?fV:isWall(at(i-1,j))||isWall(at(i+1,j))||!(isWall(at(i,j-1))||isWall(at(i,j+1)));
  return horiz?(isWall(at(i+1,j))||!isWall(at(i-1,j))?[i,j,i+1,j]:[i-1,j,i,j]):(isWall(at(i,j+1))||!isWall(at(i,j-1))?[i,j,i,j+1]:[i,j-1,i,j])}
 // ---------- applying tools ----------
 function apply(a,b){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),z0=Math.min(a[1],b[1]),z1=Math.max(a[1],b[1]);

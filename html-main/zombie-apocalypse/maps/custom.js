@@ -57,12 +57,12 @@ if(!perkPlaced&&perkSpots.length<8){const cand=[];for(let j=0;j<Hd;j++)for(let i
 // bounding box keeps trees out of the map
 let bx0=1e9,bz0=1e9,bx1=-1e9,bz1=-1e9;for(let j=0;j<Hd;j++)for(let i=0;i<Wd;i++)if(g[j*Wd+i]){bx0=Math.min(bx0,i);bx1=Math.max(bx1,i);bz0=Math.min(bz0,j);bz1=Math.max(bz1,j)}
 const town=bx0<1e9?[[bx0+OX-4,bz0+OZ-4,bx1+OX+5,bz1+OZ+5]]:[[-10,-10,10,10]];
-const FT={1:'CEM',2:'WOOD',3:'GRASS',4:'TILE',5:'ROAD'},WS={10:['brick',3.6,0x9a6a58],11:['fence',2.6,0x7a6a52],12:['chain',2.8,0xb0b0b0],13:['stucco',3.6,0x8a8a80]};
+const FT={1:'SLAB',2:'WOOD',3:'GRASS',4:'TILE',5:'ROAD'},WS={10:['brick',3.6,0x9a6a58],11:['fence',2.6,0x7a6a52],12:['chain',2.8,0xb0b0b0],13:['stucco',3.6,0x8a8a80]};
 function layout(h){const F=h.F;
  for(let j=0;j<Hd;j++){let i=0;while(i<Wd){const c=g[j*Wd+i];if(!c){i++;continue}let e=i;while(e+1<Wd&&g[j*Wd+e+1]===c)e++;
   if(isFloor(c))h.floorT(i+OX,j+OZ,e+OX,j+OZ,F[FT[c]]);else{const w=WS[c]||WS[13];h.wall(i+OX,j+OZ,e+OX,j+OZ,w[0],w[1],w[2])}i=e+1}}
  // floor under doors/barricades so they don't look like holes
- for(const o of O)if(o.t==='door'||o.t==='bar')for(const[i,j]of lineCells(o))h.floorT(i+OX,j+OZ,i+OX,j+OZ,F.CEM);
+ for(const o of O)if(o.t==='door'||o.t==='bar')for(const[i,j]of lineCells(o))h.floorT(i+OX,j+OZ,i+OX,j+OZ,F.SLAB);
  // the void: empty cells are solid (invisible) except a yard behind each barricade where zombies climb in
  const bars=objs('bar').map(o=>[(o.x0+o.x1)/2,(o.z0+o.z1)/2]),HH=h.H(),CC=h.C();
  for(let j=-2;j<Hd+2;j++)for(let i=-2;i<Wd+2;i++){if(at(i,j)||blockK[j*Wd+i]&&i>=0&&j>=0&&i<Wd&&j<Hd)continue;if(bars.some(b=>Math.abs(b[0]-i)<6&&Math.abs(b[1]-j)<6))continue;const k=h.cell(i+OX+.5,j+OZ+.5);if(k>=0&&k<HH.length&&!HH[k]){HH[k]=8;CC[k]=0}}
