@@ -1,10 +1,10 @@
 Dopamine Rush one-line updater downloaders. Paste a line into any .html file and open it.
 
 1) 3 sources (most reliable):
-<script>(async()=>{for(const u of['https://raw.githubusercontent.com/hemi28426-ai/iwantadopaminerush.github.io/main/update.html','https://cdn.jsdelivr.net/gh/hemi28426-ai/iwantadopaminerush.github.io@main/update.html','https://hemi28426-ai.github.io/iwantadopaminerush.github.io/update.html'])try{const r=await fetch(u+'?t='+Date.now());if(r.ok){const t=await r.text();document.open();document.write(t);document.close();return}}catch(e){}document.body.textContent='Could not reach the updater.'})()</script>
+<script>(async()=>{for(const u of['https://raw.githubusercontent.com/hemi28426-ai/iwantadopaminerush.github.io/main/Update.html','https://cdn.jsdelivr.net/gh/hemi28426-ai/iwantadopaminerush.github.io@main/Update.html','https://hemi28426-ai.github.io/iwantadopaminerush.github.io/Update.html'])try{const r=await fetch(u+'?t='+Date.now());if(r.ok){const t=await r.text();document.open();document.write(t);document.close();return}}catch(e){}document.body.textContent='Could not reach the updater.'})()</script>
 
 2) GitHub raw only:
-<script>fetch('https://raw.githubusercontent.com/hemi28426-ai/iwantadopaminerush.github.io/main/update.html').then(r=>r.text()).then(t=>document.write(t))</script>
+<script>fetch('https://raw.githubusercontent.com/hemi28426-ai/iwantadopaminerush.github.io/main/Update.html').then(r=>r.text()).then(t=>document.write(t))</script>
 
 3) Redirect to GitHub Pages:
-<meta http-equiv=refresh content="0;url=https://hemi28426-ai.github.io/iwantadopaminerush.github.io/update.html">
+<meta http-equiv=refresh content="0;url=https://hemi28426-ai.github.io/iwantadopaminerush.github.io/Update.html">
