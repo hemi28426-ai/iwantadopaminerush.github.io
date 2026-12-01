@@ -103,7 +103,7 @@ function build(){css();root=document.createElement('div');root.id='zme';root.inn
 <div class="cv"><canvas></canvas></div><div class="side"><div id="zme-opts"></div><hr><h4>Map check</h4><div class="ck" id="zme-ck"></div>
 <div class="hint">Drag to draw. Scroll to zoom, right-drag to pan. Doors and barricades go in walls. Zombies come in through barricades and rise from spawners.</div><hr><h4>Bux</h4><div class="hint" id="zme-bux" style="margin-top:0">Player-made maps only give Bux once an admin endorses them (Admin endorsed maps). Changing the map after that makes it a new map.</div><div style="margin-top:6px"><button id="zme-bsend">Send to admins for endorsement</button></div></div></div>`;
  document.body.appendChild(root);cv=root.querySelector('canvas');cx=cv.getContext('2d');panel=root.querySelector('#zme-opts');checkEl=root.querySelector('#zme-ck');
- root.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tool=b.dataset.t;sel=null;sync()});
+ root.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tool=b.dataset.t;sel=null;if(rframe)setRender(false);sync()});
  root.querySelector('#zme-mood').onchange=e=>{mood=e.target.value;autosave();dirty=true;if(mood==='custom')lightDlg()};root.querySelector('#zme-roof').onchange=e=>{roof=e.target.checked;autosave()};
  root.querySelector('#zme-name').oninput=e=>{name=e.target.value||'My map';autosave()};
  root.querySelector('#zme-maps').onchange=e=>{const m=store()[e.target.value];if(m){snap();dec(m);fit();sync()}e.target.value=''};
@@ -133,7 +133,7 @@ function act(a){const st=store();
  else if(a==='rules')rulesDlg();
  else if(a==='v3')set3(!v3);
  else if(a==='move'){moveMode=!moveMode;root.querySelector('[data-a=move]').classList.toggle('go',moveMode);toast(moveMode?(v3?'Move: drag things to move them. WASD moves the camera, Q/E zoom.':'Move: drag things to move them.'):'Move off')}
- else if(a==='render'){try{localStorage.setItem('za_custom_map',JSON.stringify(enc()))}catch(e){}playtest(true)}
+ else if(a==='render')setRender(!rframe);
  else if(a==='light'){mood='custom';root.querySelector('#zme-mood').value=mood;autosave();lightDlg()}
  else if(a==='play'){const bad=check().filter(c=>!c[0]&&/spawn|Zombies can/.test(c[1]));if(bad.length){toast('Fix first: '+bad.map(c=>c[1]).join(', '));return}
   try{localStorage.setItem('za_custom_map',JSON.stringify(enc()))}catch(e){}act('save');playtest()}}
@@ -189,6 +189,11 @@ async function sendEndorse(){const el=root.querySelector('#zme-bux'),btn=root.qu
   let author='';try{const a=JSON.parse(localStorage.getItem('unbloxed_av')||'null');author=a&&(a.name||a.user||a.username)||''}catch(e){}
   const r=await fetch(SB+'/rest/v1/rpc/zmap_submit',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify({p_hash:h,p_name:name,p_author:String(author).slice(0,24),p_map:m})});const t=await r.text();if(!r.ok)throw new Error(/does not exist|function/i.test(t)?'Endorsements are not set up yet (run endorsed-maps.sql).':/too big/.test(t)?'This map is too big to send (remove some photo paints).':/too many/.test(t)?'Too many maps are waiting. Try again later.':'Could not send ('+r.status+')');
   const st=JSON.parse(t);el.textContent=st==='endorsed'?'Endorsed! Players earn Bux on this map and it is listed under Admin endorsed maps.':st==='rejected'?'An admin turned this map down. Change it and send it again.':'Sent. Waiting for an admin to endorse it. Until then it gives no Bux.'}catch(e){el.textContent=e.message}btn.disabled=false}
+// Render: the map exactly as the game draws it, shown right here in the editor's view area (game page in ?render=1 mode)
+let rframe=null;
+function setRender(on){const btn=root.querySelector('[data-a=render]');if(rframe){rframe.src='about:blank';rframe.remove();rframe=null}btn.classList.toggle('go',!!on);if(!on)return;
+ try{localStorage.setItem('za_custom_map',JSON.stringify(enc()))}catch(e){}
+ rframe=document.createElement('iframe');rframe.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;z-index:3;background:#000';rframe.src='../zombie-apocalypse.html?map=custom&test=1&render=1';cv.parentNode.appendChild(rframe);toast('Render: drag to look, WASD to fly. Press Render again to keep building.')}
 // playtest inside Studio: the game runs in a frame over the editor and starts straight into the map (?test=1 skips the menu)
 function playtest(render){let w=root.querySelector('.zme-pt');if(w)w.remove();w=document.createElement('div');w.className='zme-pt';w.style.cssText='position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column';
  w.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;background:#1b1c20;color:#ddd;font-size:13px"><b>'+(render?'Render':'Playtest')+'</b><span style="color:#99a">'+(render?'Click to look. WASD fly, Space/E up, Q/C down, Shift slow. Esc frees the mouse':'Esc frees the mouse')+'</span><span style="flex:1"></span><button data-pt="r">Restart</button><button class="go" data-pt="x">'+(render?'Back to editing':'Stop test')+'</button></div><iframe allow="fullscreen; autoplay" style="flex:1;border:0;width:100%"></iframe>';

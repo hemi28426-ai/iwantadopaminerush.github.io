@@ -10,7 +10,7 @@ const pts=(n,why,pos)=>{if(ZA.addPts)ZA.addPts(n,why,pos);else me.money=Math.min
 const near=(p,r)=>Math.hypot(p.x-me.pos.x,p.z-me.pos.z)<r;
 // ---------- shared spots ----------
 const spot=(a,zone)=>{const v=new V3(a[0],0,a[1]);v.yaw=a[2];if(a[3])v.perk=a[3];if(M.id==="custom")v.ry=a[2];v.pos=v;v.zone=zone!=null?zone:M.zoneAt(a[0],a[1]);return v};
-ZA.boxSpots=M.boxSpots.map(a=>spot(a));ZA.perkSpots=M.perkSpots.map(a=>spot(a));ZA.forgeSpot=spot(M.forgeSpot);
+ZA.boxSpots=M.boxSpots.map(a=>spot(a));ZA.perkSpots=M.perkSpots.map(a=>spot(a));ZA.forgeSpot=M.forgeSpot?spot(M.forgeSpot):null;
 ZA.lampSpots=M.lampHeads||[];
 const zoneOpen=M.zones.map((z,i)=>i===0);
 ZA.zones=M.zones.map((z,i)=>{let sx=0,sz=0,n=0;for(const r of z.rects){const a=(r[2]-r[0]+1)*(r[3]-r[1]+1);sx+=(r[0]+r[2]+1)/2*a;sz+=(r[1]+r[3]+1)/2*a;n+=a}return{id:i,name:z.name,rects:z.rects,center:new V3(sx/n,0,sz/n),get open(){return zoneOpen[i]}}});

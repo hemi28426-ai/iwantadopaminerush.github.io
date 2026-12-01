@@ -49,13 +49,13 @@ const perkSpots=objs('perk').map(o=>{const f=face(o.x,o.z,.6);if(o.p)f[3]=String
 const perkPlaced=perkSpots.length>0;
 const wallbuys=objs('gun').map(o=>{const f=face2(o,.03);return{g:o.g||'machpist',cost:Math.max(0,o.cost|0),x:f[0],y:1.55,z:f[1],yaw:f[2]}});
 const pw=objs('power')[0],power=pw?face(pw.x,pw.z,.03):null;
-const fg=objs('forge')[0],forgeSpot=fg?face2(fg,.75):[sp.x+OX+.5,sp.z+OZ+2.5,0];
+const fg=objs('forge')[0],forgeSpot=fg?face2(fg,.75):null;
 const bn=objs('bench')[0];ZAMAP.benchSpot=bn?face2(bn,.6):null;// Workbench (modes.js)
 const spawn=[sp.x+OX+.5,sp.z+OZ+.5],spawn2=[sp.x+OX+1.5,sp.z+OZ+.5];
 const lamps=objs('lamp').map(o=>[o.x+OX+.5,o.z+OZ+.5,1]);
 const spawners=objs('zs').map(o=>[o.x+OX+.5,o.z+OZ+.5]);
 // extra perk machines go in the start zone, against a wall if possible
-if(!perkPlaced&&perkSpots.length<8){const cand=[];for(let j=0;j<Hd;j++)for(let i=0;i<Wd;i++)if(zid(reg[j*Wd+i])===0&&O.every(o=>Math.abs((o.x??o.x0)-i)+Math.abs((o.z??o.z0)-j)>2)){const f=face(i,j,.6);if(f[2]!==0||isWall(at(i,j-1)))cand.push(f)}
+if(false&&!perkPlaced&&perkSpots.length<8){const cand=[];for(let j=0;j<Hd;j++)for(let i=0;i<Wd;i++)if(zid(reg[j*Wd+i])===0&&O.every(o=>Math.abs((o.x??o.x0)-i)+Math.abs((o.z??o.z0)-j)>2)){const f=face(i,j,.6);if(f[2]!==0||isWall(at(i,j-1)))cand.push(f)}
  for(let n=0;perkSpots.length<8&&cand.length&&n<40;n++){const c=cand.splice((n*7919)%cand.length,1)[0];if(perkSpots.every(p=>Math.hypot(p[0]-c[0],p[1]-c[1])>3))perkSpots.push(c)}}
 // bounding box keeps trees out of the map
 let bx0=1e9,bz0=1e9,bx1=-1e9,bz1=-1e9;for(let j=0;j<Hd;j++)for(let i=0;i<Wd;i++)if(g[j*Wd+i]){bx0=Math.min(bx0,i);bx1=Math.max(bx1,i);bz0=Math.min(bz0,j);bz1=Math.max(bz1,j)}

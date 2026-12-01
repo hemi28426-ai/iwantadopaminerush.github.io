@@ -43,9 +43,14 @@ if(exits.length){let t=0;(function loop(){requestAnimationFrame(loop);if(won||ty
 (function(){
 if(!/[?&]render=1/.test(location.search)||!window.ZA||!window.ZAMAP||ZAMAP.id!=='custom')return;
 const ZA=window.ZA;ZA.cap=0;ZA.noBux=()=>true;
-const css=document.createElement('style');css.textContent='#hud,#feed,#center,#zaBux,#killfeed,.za-hint{display:none!important}';document.head.appendChild(css);
+const css=document.createElement('style');css.textContent='#hud,#feed,#center,#zaBux,#killfeed,.za-hint,#pause,#menu{display:none!important}body{cursor:grab}';document.head.appendChild(css);
 const K={};addEventListener('keydown',e=>{K[e.code]=1},true);addEventListener('keyup',e=>{K[e.code]=0},true);addEventListener('blur',()=>{for(const k in K)K[k]=0});
 let P=null,last=performance.now();
+// shown inside Studio: drag the mouse to look (no pointer lock, no pause screen), wheel moves up/down
+try{R.domElement.requestPointerLock=()=>{}}catch(e){}
+let dragL=null;addEventListener('pointerdown',e=>{dragL={x:e.clientX,y:e.clientY};document.body.style.cursor='grabbing'},true);addEventListener('pointerup',()=>{dragL=null;document.body.style.cursor='grab'},true);
+addEventListener('pointermove',e=>{if(!dragL)return;try{me.yaw-=(e.clientX-dragL.x)*.005;me.pitch=Math.max(-1.5,Math.min(1.5,me.pitch-(e.clientY-dragL.y)*.005))}catch(_){}dragL={x:e.clientX,y:e.clientY}},true);
+addEventListener('wheel',e=>{if(P)P.y=Math.max(0,P.y-e.deltaY*.01)},{passive:true});
 (function fly(){requestAnimationFrame(fly);const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;let m;try{m=me}catch(e){return}if(!m||!m.pos)return;let go=false;try{go=running&&RS.ph==='live'&&RS.since>.5}catch(e){}if(!go)return;
  if(!P)P={x:m.pos.x,y:m.pos.y+1.5,z:m.pos.z};const y=m.yaw||0,s=(K.ShiftLeft||K.ShiftRight?3:9)*dt,fx=-Math.sin(y),fz=-Math.cos(y);
  if(K.KeyW){P.x+=fx*s;P.z+=fz*s}if(K.KeyS){P.x-=fx*s;P.z-=fz*s}if(K.KeyD){P.x-=fz*s;P.z+=fx*s}if(K.KeyA){P.x+=fz*s;P.z-=fx*s}
@@ -53,4 +58,4 @@ let P=null,last=performance.now();
  m.pos.set(P.x,P.y,P.z);m.vy=0;m.hp=Math.max(m.hp,100);})();
 // hide the held gun and arms: switch the view model off right before every frame is drawn
 try{const _r=R.render.bind(R);R.render=function(sc,c){try{vm.visible=false;for(const ch of cam.children)if(!ch.isLight)ch.visible=false}catch(e){}return _r(sc,c)}}catch(e){}
-setTimeout(()=>{try{const t=document.createElement('div');t.textContent='Render: WASD fly, Space / E up, Q / C down, Shift slow. Click to look around.';t.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#000a;color:#fff;padding:6px 12px;border-radius:6px;font:600 13px system-ui;z-index:50;pointer-events:none';document.body.appendChild(t);setTimeout(()=>t.remove(),7000)}catch(e){}},1500)})();
+setTimeout(()=>{try{const t=document.createElement('div');t.textContent='Drag to look around. WASD fly, Space / E or wheel up, Q / C down, Shift slow.';t.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#000a;color:#fff;padding:6px 12px;border-radius:6px;font:600 13px system-ui;z-index:50;pointer-events:none';document.body.appendChild(t);setTimeout(()=>t.remove(),7000)}catch(e){}},1500)})();

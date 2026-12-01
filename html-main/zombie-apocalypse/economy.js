@@ -111,7 +111,7 @@ function makeMachine(id,p){const P=PERKS[id],col=new THREE.Color(COL[id]),g=new 
   use:()=>{if(me.downed)return;if(me.money<P.cost){center('','Not enough points ('+P.cost+')');blip(200,.1);return}me.money-=P.cost;givePerk(id);center(P.n.toUpperCase(),P.d,COL[id]);jingle(id)}});return m}
 function jingle(id){const base={gut:330,quick:440,wind:392,double:494,fleet:523}[id]||440;[0,4,7,12].forEach((s,i)=>setTimeout(()=>blip(base*Math.pow(2,s/12),.09,.18,'square'),i*90))}
 function buildMachines(){if(machines.length)return;const ids=Object.keys(PERKS);let spots=(ZA.perkSpots||[]).map(spot).filter(Boolean);
- const CM=window.ZAMAP&&ZAMAP.id==='custom'&&spots.length;// creator map: only the machines the maker placed, each with its picked perk
+ const CM=window.ZAMAP&&ZAMAP.id==='custom';// creator map: only the machines the maker placed, each with its picked perk
  if(CM){for(const s of spots){const id=s.perk&&PERKS[s.perk]?s.perk:ids[machines.length%ids.length];makeMachine(id,s)}return}
  if(spots.length<ids.length){const s=fallbackBase();for(let i=spots.length;i<ids.length;i++)spots.push(spot({x:s.x-9+i*3.2,z:s.z+6,ry:Math.PI}))}
  const left=ids.slice();for(const s of spots){if(!left.length)break;let id=s.perk&&left.includes(s.perk)?s.perk:left[0];left.splice(left.indexOf(id),1);makeMachine(id,s)}}
@@ -154,7 +154,7 @@ function makeForge(){const g=new THREE.Group(),stone=new THREE.MeshLambertMateri
  const pit=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,.8),coal);pit.position.set(.55,.83,0);g.add(pit);
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(.6,1.2),new THREE.MeshBasicMaterial({map:labelTex('',"Upgrade Forge",'5000 pts','#a0401a'),side:2}));sign.position.set(-.95,1.5,0);sign.rotation.y=Math.PI/2;g.add(sign);
  g.traverse(o=>{if(o.isMesh&&o!==sign)o.castShadow=true});g.userData.pit=pit;return g}
-function buildForge(){if(forgeMesh)return;forgePos=spot(ZA.forgeSpot)||spot({x:-8,z:-104});forgeMesh=makeForge();forgeMesh.position.copy(forgePos);if(forgePos.ry!=null)forgeMesh.rotation.y=forgePos.ry;scene.add(forgeMesh);mark('forge',forgePos,'#ff7a2a','diamond');
+function buildForge(){if(forgeMesh)return;if(window.ZAMAP&&ZAMAP.id==='custom'&&!ZA.forgeSpot)return;forgePos=spot(ZA.forgeSpot)||spot({x:-8,z:-104});forgeMesh=makeForge();forgeMesh.position.copy(forgePos);if(forgePos.ry!=null)forgeMesh.rotation.y=forgePos.ry;scene.add(forgeMesh);mark('forge',forgePos,'#ff7a2a','diamond');
  ZA.addUse({id:'forge',pos:forgePos,r:2.8,ok:()=>!forging&&!(forgeOffer&&OFFERS[forgeOffer]),label:()=>{const g=curGun(),G=GUNS[g];if(!G||!G.mag)return 'Upgrade Forge · hold the gun you want upgraded';if(G.up)return G.n+' is already upgraded';return `Press <b>E</b> to forge <b>${G.n}</b> into <b style="color:#ff8a3a">${GUNS[g+'+'].n}</b> · 5000 pts`},use:useForge})}
 function useForge(){const g=curGun(),G=GUNS[g];if(!G||!G.mag||G.up||!GUNS[g+'+']||me.downed)return;if(me.money<5000){center('','Not enough points (5000)');blip(200,.1);return}
  me.money-=5000;forging={id:g,t:3,slot:G.slot};
