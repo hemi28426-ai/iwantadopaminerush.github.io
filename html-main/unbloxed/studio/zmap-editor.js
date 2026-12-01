@@ -98,7 +98,7 @@ function build(){css();root=document.createElement('div');root.id='zme';root.inn
 <div class="top"><span class="tag">Map creator: Zombie Apocalypse</span>
 <input id="zme-name" maxlength="24" style="width:140px" title="Map name"><select id="zme-maps" title="Open a saved map"></select><select id="zme-mood" title="Lighting and feel">${MOODS.map(q=>`<option value="${q[0]}">Lighting: ${q[1]}</option>`).join('')}</select><button data-a="light" title="Make your own lighting">&#9998; Lighting</button><label style="display:inline-flex;gap:4px;align-items:center" title="Put a ceiling over every floor"><input id="zme-roof" type="checkbox">Roof</label>
 <button data-a="new">New</button><button data-a="save">Save</button><button data-a="del">Delete</button><button data-a="undo" title="Ctrl+Z">Undo</button><button data-a="redo" title="Ctrl+Y">Redo</button>
-<button data-a="v3" title="See and build the map in 3D. Right-drag turns, Shift+right-drag or middle-drag moves, scroll zooms.">3D view</button><button data-a="rules">Waves &amp; enemies</button><span style="flex:1"></span><button class="go" data-a="play">Playtest</button><button data-a="close" title="Back to Studio">Back</button></div>
+<button data-a="v3" title="See and build the map in 3D. Right-drag turns, Shift+right-drag or middle-drag moves, scroll zooms.">3D view</button><button data-a="move" title="Move mode: drag things to move them. In 3D, WASD moves the camera, Q/E zoom, drag empty space to turn.">Move</button><button data-a="render" title="See the map exactly like in playtest (walls, barricades, machines, lighting), no zombies. Fly around with WASD.">Render</button><button data-a="rules">Waves &amp; enemies</button><span style="flex:1"></span><button class="go" data-a="play">Playtest</button><button data-a="close" title="Back to Studio">Back</button></div>
 <div class="body"><div class="pal">${TOOLS.map(t=>`<button data-t="${t[0]}"><span class="sw" style="background:${t[2]}"></span>${t[1]}</button>`).join('')}</div>
 <div class="cv"><canvas></canvas></div><div class="side"><div id="zme-opts"></div><hr><h4>Map check</h4><div class="ck" id="zme-ck"></div>
 <div class="hint">Drag to draw. Scroll to zoom, right-drag to pan. Doors and barricades go in walls. Zombies come in through barricades and rise from spawners.</div><hr><h4>Bux</h4><div class="hint" id="zme-bux" style="margin-top:0">Player-made maps only give Bux once an admin endorses them (Admin endorsed maps). Changing the map after that makes it a new map.</div><div style="margin-top:6px"><button id="zme-bsend">Send to admins for endorsement</button></div></div></div>`;
@@ -119,9 +119,12 @@ function build(){css();root=document.createElement('div');root.id='zme';root.inn
  window.addEventListener('resize',()=>dirty=true);loop()}
 function cellOf(e){if(v3)return cell3(e);const r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left-view.px)/view.cs),Math.floor((e.clientY-r.top-view.py)/view.cs)]}
 const clampC=c=>[Math.max(0,Math.min(W-1,c[0])),Math.max(0,Math.min(H-1,c[1]))];
-function down(e){if(e.button===2||e.button===1){drag={pan:1,x:e.clientX,y:e.clientY,px:view.px,py:view.py,yaw:cam3.yaw,pitch:cam3.pitch,tx:cam3.tx,tz:cam3.tz,mid:e.button===1};return}const c=clampC(cellOf(e));drag={a:c,b:c};dirty=true}
-function move(e){hover=clampC(cellOf(e));if(drag&&drag.pan){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(v3){if(drag.mid||e.shiftKey){const k=cam3.dist*.0025,sy=Math.sin(cam3.yaw),cy=Math.cos(cam3.yaw);cam3.tx=drag.tx-(dx*cy-dy*sy)*k;cam3.tz=drag.tz-(-dx*sy-dy*cy)*k}else{cam3.yaw=drag.yaw-dx*.008;cam3.pitch=Math.max(.15,Math.min(1.5,drag.pitch+dy*.006))}}else{view.px=drag.px+dx;view.py=drag.py+dy}}else if(drag)drag.b=hover;dirty=true}
-function up(){if(drag&&!drag.pan)apply(drag.a,drag.b);drag=null;dirty=true}
+function down(e){if(e.button===2||e.button===1){drag={pan:1,x:e.clientX,y:e.clientY,px:view.px,py:view.py,yaw:cam3.yaw,pitch:cam3.pitch,tx:cam3.tx,tz:cam3.tz,mid:e.button===1};return}const c=clampC(cellOf(e));
+ if(moveMode&&e.button===0){const ob=[...o].reverse().find(q=>objCells(q).some(d=>d[0]===c[0]&&d[1]===c[1]));if(ob){snap();drag={mv:ob,a:c,b:c,orig:JSON.parse(JSON.stringify(ob))};sel=ob;dirty=true;return}
+  drag={pan:1,x:e.clientX,y:e.clientY,px:view.px,py:view.py,yaw:cam3.yaw,pitch:cam3.pitch,tx:cam3.tx,tz:cam3.tz,mid:false};return}
+ drag={a:c,b:c};dirty=true}
+function move(e){hover=clampC(cellOf(e));if(drag&&drag.mv){const O=drag.orig,dx=hover[0]-drag.a[0],dz=hover[1]-drag.a[1],b=drag.mv;if(O.x0!=null){b.x0=O.x0+dx;b.x1=O.x1+dx;b.z0=O.z0+dz;b.z1=O.z1+dz}else{b.x=Math.max(0,Math.min(W-1,O.x+dx));b.z=Math.max(0,Math.min(H-1,O.z+dz));if(BIG[b.t]){const P=place2(b.t,b.x,b.z);b.x=P.x;b.z=P.z;b.ax=P.ax}}dirty=true;return}if(drag&&drag.pan){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(v3){if(drag.mid||e.shiftKey){const k=cam3.dist*.0025,sy=Math.sin(cam3.yaw),cy=Math.cos(cam3.yaw);cam3.tx=drag.tx-(dx*cy-dy*sy)*k;cam3.tz=drag.tz-(-dx*sy-dy*cy)*k}else{cam3.yaw=drag.yaw-dx*.008;cam3.pitch=Math.max(.15,Math.min(1.5,drag.pitch+dy*.006))}}else{view.px=drag.px+dx;view.py=drag.py+dy}}else if(drag)drag.b=hover;dirty=true}
+function up(){if(drag&&drag.mv){const b=drag.mv,cs=objCells(b);if(cs.some(c=>c[0]<0||c[1]<0||c[0]>=W||c[1]>=H)){Object.assign(b,drag.orig);if(drag.orig.ax==null)delete b.ax}else o=o.filter(q=>q===b||!objCells(q).some(c=>cs.some(d=>d[0]===c[0]&&d[1]===c[1])));drag=null;sync();return}if(drag&&!drag.pan)apply(drag.a,drag.b);drag=null;dirty=true}
 function act(a){const st=store();
  if(a==='undo')doUndo();else if(a==='redo')doRedo();else if(a==='close')show(false);
  else if(a==='new'){snap();starter();fit();sync()}
@@ -129,6 +132,8 @@ function act(a){const st=store();
  else if(a==='del'){if(st[name]&&confirm('Delete the saved map "'+name+'"?')){delete st[name];localStorage.setItem(LS,JSON.stringify(st));refreshMaps();toast('Deleted')}}
  else if(a==='rules')rulesDlg();
  else if(a==='v3')set3(!v3);
+ else if(a==='move'){moveMode=!moveMode;root.querySelector('[data-a=move]').classList.toggle('go',moveMode);toast(moveMode?(v3?'Move: drag things to move them. WASD moves the camera, Q/E zoom.':'Move: drag things to move them.'):'Move off')}
+ else if(a==='render'){try{localStorage.setItem('za_custom_map',JSON.stringify(enc()))}catch(e){}playtest(true)}
  else if(a==='light'){mood='custom';root.querySelector('#zme-mood').value=mood;autosave();lightDlg()}
  else if(a==='play'){const bad=check().filter(c=>!c[0]&&/spawn|Zombies can/.test(c[1]));if(bad.length){toast('Fix first: '+bad.map(c=>c[1]).join(', '));return}
   try{localStorage.setItem('za_custom_map',JSON.stringify(enc()))}catch(e){}act('save');playtest()}}
@@ -185,9 +190,9 @@ async function sendEndorse(){const el=root.querySelector('#zme-bux'),btn=root.qu
   const r=await fetch(SB+'/rest/v1/rpc/zmap_submit',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify({p_hash:h,p_name:name,p_author:String(author).slice(0,24),p_map:m})});const t=await r.text();if(!r.ok)throw new Error(/does not exist|function/i.test(t)?'Endorsements are not set up yet (run endorsed-maps.sql).':/too big/.test(t)?'This map is too big to send (remove some photo paints).':/too many/.test(t)?'Too many maps are waiting. Try again later.':'Could not send ('+r.status+')');
   const st=JSON.parse(t);el.textContent=st==='endorsed'?'Endorsed! Players earn Bux on this map and it is listed under Admin endorsed maps.':st==='rejected'?'An admin turned this map down. Change it and send it again.':'Sent. Waiting for an admin to endorse it. Until then it gives no Bux.'}catch(e){el.textContent=e.message}btn.disabled=false}
 // playtest inside Studio: the game runs in a frame over the editor and starts straight into the map (?test=1 skips the menu)
-function playtest(){let w=root.querySelector('.zme-pt');if(w)w.remove();w=document.createElement('div');w.className='zme-pt';w.style.cssText='position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column';
- w.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;background:#1b1c20;color:#ddd;font-size:13px"><b>Playtest</b><span style="color:#99a">Esc frees the mouse</span><span style="flex:1"></span><button data-pt="r">Restart</button><button class="go" data-pt="x">Stop test</button></div><iframe allow="fullscreen; autoplay" style="flex:1;border:0;width:100%"></iframe>';
- const f=w.querySelector('iframe'),src='../zombie-apocalypse.html?map=custom&test=1';f.src=src;
+function playtest(render){let w=root.querySelector('.zme-pt');if(w)w.remove();w=document.createElement('div');w.className='zme-pt';w.style.cssText='position:absolute;inset:0;z-index:5;background:#000;display:flex;flex-direction:column';
+ w.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;background:#1b1c20;color:#ddd;font-size:13px"><b>'+(render?'Render':'Playtest')+'</b><span style="color:#99a">'+(render?'Click to look. WASD fly, Space/E up, Q/C down, Shift slow. Esc frees the mouse':'Esc frees the mouse')+'</span><span style="flex:1"></span><button data-pt="r">Restart</button><button class="go" data-pt="x">'+(render?'Back to editing':'Stop test')+'</button></div><iframe allow="fullscreen; autoplay" style="flex:1;border:0;width:100%"></iframe>';
+ const f=w.querySelector('iframe'),src='../zombie-apocalypse.html?map=custom&test=1'+(render?'&render=1':'');f.src=src;
  w.querySelector('[data-pt=x]').onclick=()=>{f.src='about:blank';w.remove()};w.querySelector('[data-pt=r]').onclick=()=>{try{localStorage.setItem('za_custom_map',JSON.stringify(enc()))}catch(e){}f.src=src};
  root.appendChild(w);setTimeout(()=>{try{f.focus()}catch(e){}},300)}
 function toast(t){let el=root.querySelector('.zme-toast');if(!el){el=document.createElement('div');el.className='zme-toast';el.style.cssText='position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:6px;pointer-events:none';root.appendChild(el)}
@@ -270,7 +275,7 @@ function draw(){const r=cv.getBoundingClientRect(),dpr=Math.min(2,window.deviceP
   if(cells)for(const q of cells){c.fillRect(q[0]*cs,q[1]*cs,cs,cs);c.strokeRect(q[0]*cs,q[1]*cs,cs,cs)}}
  c.restore()}
 // ---------- 3D mode: the same map in 3D (orbit camera), and you can keep drawing in it ----------
-let v3=false,R3=null;const cam3={yaw:.6,pitch:1.05,dist:45,tx:50,tz:50};
+let v3=false,R3=null,moveMode=false;const K3={};addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;K3[e.code]=1},true);addEventListener('keyup',e=>{K3[e.code]=0},true);addEventListener('blur',()=>{for(const k in K3)K3[k]=0});const cam3={yaw:.6,pitch:1.05,dist:45,tx:50,tz:50};
 const MOOD3={night:['#0b0f16',.55,.5],dusk:['#3a2418',.7,.8],day:['#8fb0d0',1,1.1],fog:['#5a5e64',.6,.4],boss:['#2a0606',.6,.5],dark:['#030304',.3,.2]};
 const OBJH={bench:[.8,1.1],zs:[.9,.15],spawn:[.9,.12],box:[1,.8],perk:[.9,2.2],gun:[.9,1],power:[.7,1.6],forge:[1,1],lamp:[.25,4.5],exit:[1.6,.12]};
 function init3(){if(R3||typeof THREE==='undefined')return R3;const c=document.createElement('canvas');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:none;cursor:crosshair';cv.parentNode.appendChild(c);
@@ -303,7 +308,10 @@ function draw3(){const S=R3,r=S.c.getBoundingClientRect();if(!r.width)return;con
  const pv=drag&&!drag.pan?drag:hover?{a:hover,b:hover}:null;S.hov.visible=!!pv&&tool!=='select';
  if(pv){const x0=Math.min(pv.a[0],pv.b[0]),x1=Math.max(pv.a[0],pv.b[0]),z0=Math.min(pv.a[1],pv.b[1]),z1=Math.max(pv.a[1],pv.b[1]);S.hov.scale.set(x1-x0+1,1,z1-z0+1);S.hov.position.set((x0+x1+1)/2,.12,(z0+z1+1)/2)}
  S.rd.render(S.sc,S.cm)}
-function loop(){if(open&&dirty){dirty=false;if(v3)draw3();else draw()}requestAnimationFrame(loop)}
+function loop(){if(open&&v3&&!root.querySelector('.zme-pt')&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){const sp=cam3.dist*.012,sy=Math.sin(cam3.yaw),cy=Math.cos(cam3.yaw);let mv=0;
+  if(K3.KeyW){cam3.tx-=sy*sp;cam3.tz-=cy*sp;mv=1}if(K3.KeyS){cam3.tx+=sy*sp;cam3.tz+=cy*sp;mv=1}if(K3.KeyD){cam3.tx+=cy*sp;cam3.tz-=sy*sp;mv=1}if(K3.KeyA){cam3.tx-=cy*sp;cam3.tz+=sy*sp;mv=1}
+  if(K3.KeyQ){cam3.dist=Math.min(160,cam3.dist*1.02);mv=1}if(K3.KeyE){cam3.dist=Math.max(6,cam3.dist/1.02);mv=1}if(mv){cam3.tx=Math.max(0,Math.min(W,cam3.tx));cam3.tz=Math.max(0,Math.min(H,cam3.tz));dirty=true}}
+ if(open&&dirty){dirty=false;if(v3)draw3();else draw()}requestAnimationFrame(loop)}
 function show(on){if(!root)build();open=on;root.classList.toggle('on',on);if(on){refreshMaps();sync();requestAnimationFrame(fit)}}
 // ---------- start ----------
 function init(){try{const cur=JSON.parse(localStorage.getItem(CUR)||'null');if(cur&&cur.v===1)dec(cur);else starter()}catch(e){starter()}

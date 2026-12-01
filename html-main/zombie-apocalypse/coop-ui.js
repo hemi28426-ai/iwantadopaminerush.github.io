@@ -391,4 +391,4 @@ function clearIdle(){for(const z of idle)scene.remove(z.o);idle.length=0}
  for(const z of idle){z.a+=z.sp*dt/Math.max(3,z.r)*3;z.lurch+=dt;const x=Math.cos(z.a)*z.r,zz=Math.sin(z.a)*z.r;z.o.position.set(x,hAt(x,zz),zz);z.o.rotation.y=Math.atan2(-(-Math.sin(z.a)*z.sp),-(Math.cos(z.a)*z.sp));try{animSoldier(z.o,1.4+Math.sin(z.lurch*2)*.6,.25,dt,false)}catch(e){}}})();
 })();
 // ?test=1 (map creator playtest): skip the menu and start a solo game right away
-try{if(/[?&]test=1/.test(location.search))setTimeout(()=>{const g=id=>document.getElementById(id),b=g('bSolo'),m=g('menu');if(b&&m&&m.style.display!=='none')b.click()},400)}catch(e){}
+try{if(/[?&]test=1/.test(location.search))setTimeout(()=>{const g=id=>document.getElementById(id),b=g('bSolo'),m=g('menu');if(/[?&]render=1/.test(location.search)&&g('bots'))g('bots').value='0';if(b&&m&&m.style.display!=='none')b.click()},400)}catch(e){}

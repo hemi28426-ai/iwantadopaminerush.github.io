@@ -38,3 +38,19 @@ if(exits.length){let t=0;(function loop(){requestAnimationFrame(loop);if(won||ty
  for(const e of exits){if((RS.rnd||1)<(e.wave|0))continue;if(Math.abs(p.x-e.x)<1.4&&Math.abs(p.z-e.z)<1.4){win('exit');break}}})();
  ZA.on('waveStart',r=>{for(const e of exits)if((e.wave|0)>1&&r===(e.wave|0))setTimeout(()=>{try{feed('The way out is open!','#9be06a')}catch(_){}},1500)})}
 })();
+
+// ---- ?render=1 (Map creator "Render"): the map exactly as in playtest, no zombies, no HUD, fly around ----
+(function(){
+if(!/[?&]render=1/.test(location.search)||!window.ZA||!window.ZAMAP||ZAMAP.id!=='custom')return;
+const ZA=window.ZA;ZA.cap=0;ZA.noBux=()=>true;
+const css=document.createElement('style');css.textContent='#hud,#feed,#center,#zaBux,#killfeed,.za-hint{display:none!important}';document.head.appendChild(css);
+const K={};addEventListener('keydown',e=>{K[e.code]=1},true);addEventListener('keyup',e=>{K[e.code]=0},true);addEventListener('blur',()=>{for(const k in K)K[k]=0});
+let P=null,last=performance.now();
+(function fly(){requestAnimationFrame(fly);const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;let m;try{m=me}catch(e){return}if(!m||!m.pos)return;let go=false;try{go=running&&RS.ph==='live'&&RS.since>.5}catch(e){}if(!go)return;
+ if(!P)P={x:m.pos.x,y:m.pos.y+1.5,z:m.pos.z};const y=m.yaw||0,s=(K.ShiftLeft||K.ShiftRight?3:9)*dt,fx=-Math.sin(y),fz=-Math.cos(y);
+ if(K.KeyW){P.x+=fx*s;P.z+=fz*s}if(K.KeyS){P.x-=fx*s;P.z-=fz*s}if(K.KeyD){P.x-=fz*s;P.z+=fx*s}if(K.KeyA){P.x+=fz*s;P.z-=fx*s}
+ if(K.Space)P.y+=s;if(K.KeyC||K.ControlLeft||K.KeyQ)P.y=Math.max(0,P.y-s);if(K.KeyE)P.y+=s;
+ m.pos.set(P.x,P.y,P.z);m.vy=0;m.hp=Math.max(m.hp,100);})();
+// hide the held gun and arms: switch the view model off right before every frame is drawn
+try{const _r=R.render.bind(R);R.render=function(sc,c){try{vm.visible=false;for(const ch of cam.children)if(!ch.isLight)ch.visible=false}catch(e){}return _r(sc,c)}}catch(e){}
+setTimeout(()=>{try{const t=document.createElement('div');t.textContent='Render: WASD fly, Space / E up, Q / C down, Shift slow. Click to look around.';t.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#000a;color:#fff;padding:6px 12px;border-radius:6px;font:600 13px system-ui;z-index:50;pointer-events:none';document.body.appendChild(t);setTimeout(()=>t.remove(),7000)}catch(e){}},1500)})();
