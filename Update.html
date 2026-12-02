@@ -26,6 +26,18 @@
   <p>Updates the Dopamine Rush you already have: only changed files are downloaded and nothing else in the folder is touched. The first time, pick the folder you open games.html from. If this computer blocks folder access (school Chromebooks), it downloads a fresh full copy as a zip instead.</p>
   <button id="go" type="button">Update</button>
   <button id="zip" type="button">Download a fresh full copy (zip) instead</button>
+  <button id="other" type="button" style="margin-top:8px;background:transparent;color:var(--dim);border:1px solid rgba(255,255,255,0.2);font-size:14px;padding:8px" onclick="var m=document.getElementById('methods');m.hidden=!m.hidden">Other methods</button>
+  <div id="methods" hidden style="margin-top:10px;font-size:14px">
+    <p style="margin:0 0 6px">If the button above doesn't work, try one of these:</p>
+    <ul style="margin:0;padding-left:20px;line-height:1.9">
+      <li><a href="https://github.com/hemi28426-ai/iwantadopaminerush.github.io/archive/refs/heads/main.zip">GitHub zip download</a></li>
+      <li><a href="https://github.com/hemi28426-ai/iwantadopaminerush.github.io" target="_blank">GitHub repo page</a> (Code → Download ZIP)</li>
+      <li><a href="https://hemi28426-ai.github.io/iwantadopaminerush.github.io/" target="_blank">GitHub Pages site</a> (play online)</li>
+      <li><a href="https://hemi28426-ai.github.io/iwantadopaminerush.github.io/Update.html" target="_blank">Updater on GitHub Pages</a></li>
+      <li><a href="https://cdn.jsdelivr.net/gh/hemi28426-ai/iwantadopaminerush.github.io@main/" target="_blank">jsDelivr mirror</a> (file list)</li>
+      <li><a href="https://download-directory.github.io/?url=https://github.com/hemi28426-ai/iwantadopaminerush.github.io" target="_blank">download-directory.github.io</a></li>
+    </ul>
+  </div>
   <div class="bar"><i id="fill"></i></div>
   <div id="status">Ready.</div>
   <div id="log"></div>
